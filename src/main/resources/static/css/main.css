@@ -75,6 +75,13 @@ a.site-title:focus-visible {
     font: inherit;
 }
 
+/* A text box is as tall as its rows, and only stretches downward */
+textarea.input {
+    height: auto;
+    padding: var(--space-sm);
+    resize: vertical;
+}
+
 .btn {
     border-radius: var(--radius);
     height: var(--height-input);
@@ -222,6 +229,41 @@ a.btn {
     margin: 0;
 }
 
+/* #72: advisors' comments on a Graduation Report, each in a box like a GitHub comment */
+.comments {
+    list-style: none;
+    padding: 0;
+    margin: var(--space-lg) 0 0;
+}
+
+.comment {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    margin-bottom: var(--space-md);
+}
+
+/* The advisor's name and the date across the top, with Delete pushed to the right */
+.comment-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.comment-header form {
+    margin-left: auto;
+}
+
+/* pre-wrap keeps the line breaks the advisor typed, and a long link breaks instead of widening the page */
+.comment-body {
+    margin: 0;
+    padding: var(--space-md);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 /* Course table */
 .table-scroll {
     overflow-x: auto;
@@ -303,6 +345,21 @@ a.btn {
 .plan-course-flag {
     display: block;
     color: var(--color-error);
+}
+
+/* Something to confirm about a course's prerequisites, like one still in progress, on its own line (#74) */
+.plan-course-note {
+    display: block;
+}
+
+/* My schedule (#74): a course's prerequisite flags go on a full-width line after the rest of its row */
+.plan-courses li:has(> .schedule-prerequisites) {
+    flex-wrap: wrap;
+}
+
+.schedule-prerequisites {
+    flex-basis: 100%;
+    order: 1;
 }
 
 /* A text box or dropdowns and a button on one line, like Add course */
@@ -433,6 +490,17 @@ button.link {
     color: var(--color-text);
 }
 
+/* A red badge, like Remaining on the Graduation Report */
+.badge-remaining {
+    background-color: var(--color-error-bg);
+    color: var(--color-error);
+}
+
+/* Graduation Report: the courses counted toward a requirement, on their own line under its name */
+.report-note {
+    display: block;
+}
+
 /* Course suggestions as you type (static/js/course-search.js), on My schedule and My courses.
    The list floats under the box, so it doesn't push the page down */
 .course-search {
@@ -524,4 +592,30 @@ button.link {
 
 .gpa-summary strong {
     font-size: 1.15rem;
+}
+
+/* A small spinning circle inside a button while a slow form is working (see js/loading-button.js) */
+.spinner {
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    margin-right: 0.5em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    vertical-align: -0.1em;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* People who turned off animations still see "Refreshing…", just without the spinning */
+@media (prefers-reduced-motion: reduce) {
+    .spinner {
+        animation: none;
+    }
 }
