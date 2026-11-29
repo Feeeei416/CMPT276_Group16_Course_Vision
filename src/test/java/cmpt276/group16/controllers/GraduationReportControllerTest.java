@@ -230,4 +230,15 @@ class GraduationReportControllerTest {
 
         assertThat(page(priya)).doesNotContain("CMPT 225 (A)");
     }
+
+     // Two topics of ENSC 461 are two different courses, so both count: 3 + 3 = 6 units
+    @Test
+    void differentTopicsOfASpecialTopicsCourseBothCount() throws Exception {
+        StudentProfile student = saveStudent("report.topics@example.com", Program.COMPUTING_SCIENCE);
+        record(student,
+                took("2025 Fall", "ENSC", "461", "B").withTopic("ST-Robotics"),
+                took("2026 Spring", "ENSC", "461", "A").withTopic("ST-Machine Vision"));
+
+        assertThat(page(student)).contains("6 of 120 units");
+    }
 }

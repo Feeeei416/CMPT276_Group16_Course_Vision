@@ -30,6 +30,7 @@ import cmpt276.group16.models.TranscriptCourseRepository;
 import cmpt276.group16.services.NextSemesterScheduleService;
 import cmpt276.group16.services.PlanService;
 import cmpt276.group16.services.PlanService.TermPlan;
+import cmpt276.group16.services.UnitTotals;
 import cmpt276.group16.transcript.Terms;
 
 // Builds a student's Graduation Report (#69): loads their requirements, course record, main plan and
@@ -178,7 +179,7 @@ public class GraduationReportService {
             if (normalize(course.getNumber()).contains("XX")) {
                 groups.add(List.of(course));
             } else {
-                String code = normalize(course.getSubject()) + " " + normalize(course.getNumber());
+                String code = UnitTotals.code(course);
                 byCode.computeIfAbsent(code, key -> new ArrayList<>()).add(course);
             }
         }
