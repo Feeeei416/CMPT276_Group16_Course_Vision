@@ -54,7 +54,9 @@
               <pre class="requirement-json" th:text="${row.json()}">{ "category": "Lower division", ... }</pre>
               <div class="row-actions">
                 <a th:href="@{/it/requirements/{id}/edit(id=${row.requirement().id})}" class="link">Edit</a>
-                <form method="post" th:action="@{/it/requirements/{id}/remove(id=${row.requirement().id})}">
+                <form method="post" th:action="@{/it/requirements/{id}/remove(id=${row.requirement().id})}"
+                      th:data-confirm="|Remove this requirement from ${chosen.showName}?|"
+                      onsubmit="return confirm(this.dataset.confirm)">
                   <button type="submit" class="link">Remove</button>
                 </form>
               </div>

@@ -238,6 +238,33 @@ class RequirementEditorTest {
                 .containsExactly("CMPT 120", "CMPT 125");
     }
 
+    // Saving a requirement unchanged leaves it and its set alone, so requirements.json can still replace the set
+    @Test
+    void savingWithoutAChangeDoesntMarkTheSetEdited() {
+        GraduationRequirement calculus = requirements().get(1);
+
+        editor.update(calculus.getId(), editor.json(calculus.getId()));
+        reload();
+
+        assertThat(cs().isEditedInApp()).isFalse();
+        // The same row, not a new one put in its place
+        assertThat(requirementRepository.findById(calculus.getId())).isPresent();
+    }
+
+    // Only the meaning counts: the same requirement typed on one line, in another order, isn't a change
+    @Test
+    void sameRequirementTypedDifferentlyIsntAChange() {
+        GraduationRequirement calculus = requirements().get(1);
+
+        editor.update(calculus.getId(), """
+                {"kind":"CHOOSE","category":"Lower division","count":1,"title":"Calculus I",
+                 "courses":["MATH 150","MATH 151"],"minGrade":"C-"}
+                """);
+        reload();
+
+        assertThat(cs().isEditedInApp()).isFalse();
+    }
+
     // -- Removing --
 
     @Test

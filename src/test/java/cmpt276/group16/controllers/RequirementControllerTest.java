@@ -97,7 +97,8 @@ class RequirementControllerTest {
                .andExpect(model().attribute("chosen", set))
                .andExpect(content().string(containsString("Computing Science, entry 2099")))
                .andExpect(content().string(containsString("Saved before the test.")))
-               .andExpect(content().string(containsString("/it/requirements/sets/" + set.getId() + "/add")));
+               .andExpect(content().string(containsString("/it/requirements/sets/" + set.getId() + "/add")))
+               .andExpect(content().string(containsString("Remove this requirement from Computing Science, entry 2099?")));
     }
 
     // With no set chosen, the first one is shown instead of an empty page

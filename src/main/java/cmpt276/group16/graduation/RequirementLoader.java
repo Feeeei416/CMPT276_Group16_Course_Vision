@@ -107,7 +107,7 @@ public class RequirementLoader implements CommandLineRunner {
     // Saves one rule and its courses at this position in the set. Also used by the Graduation requirements
     // page to add or change a requirement, so a rule is saved the same way from the file or the page
     public GraduationRequirement saveRule(RequirementSet set, int position, RuleEntry rule) {
-        GraduationRequirement requirement = new GraduationRequirement(set, position++, rule.category(), rule.kind());
+        GraduationRequirement requirement = new GraduationRequirement(set, position, rule.category(), rule.kind());
         requirement.setTitle(rule.title());
         requirement.setCourseCount(rule.count());
         requirement.setUnits(rule.units());

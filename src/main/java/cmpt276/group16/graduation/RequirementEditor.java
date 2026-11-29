@@ -106,6 +106,11 @@ public class RequirementEditor {
     public void update(Long requirementId, String json) {
         // Checked first, so a mistake leaves the requirement as it was
         List<RuleEntry> rules = RequirementFile.parseRequirement(json);
+        // Saving without a change (opening it just to look) leaves everything alone. 
+        // Marking the set would stop requirements.json from ever replacing it, for nothing
+        if (rules.equals(RequirementFile.parseRequirement(json(requirementId)))) {
+            return;
+        }
         GraduationRequirement requirement = requirementRepository.findById(requirementId).orElseThrow();
         RequirementSet set = requirement.getRequirementSet();
         int position = requirement.getPosition();
