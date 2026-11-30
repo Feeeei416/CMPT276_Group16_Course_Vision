@@ -58,6 +58,17 @@
             </section>
         </th:block>
 
+        <!-- #72: what the student's advisors wrote, newest first. Outside the block above, so a student whose
+             program has no requirements yet still sees them. Nothing here is theirs, so there's no Delete -->
+        <section id="comments">
+            <h2 class="section-label">Advisor comments</h2>
+            <p th:if="${comments.isEmpty()}" class="muted">No comments from your advisor yet.</p>
+            <!-- th:replace runs before th:unless, so the check goes on a wrapper -->
+            <th:block th:unless="${comments.isEmpty()}">
+                <ul th:replace="~{fragments/comments :: commentList(${comments}, ${student.user.id})}"></ul>
+            </th:block>
+        </section>
+
         <p class="actions"><a th:href="@{/student/home}" class="link">Back to home</a></p>
     </main>
 </body>
