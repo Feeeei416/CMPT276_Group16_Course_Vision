@@ -24,7 +24,6 @@ import cmpt276.group16.models.Term;
 import cmpt276.group16.models.TermRepository;
 import cmpt276.group16.models.TranscriptCourse;
 import cmpt276.group16.models.TranscriptCourseRepository;
-import cmpt276.group16.services.EligibilityService.CourseResult;
 import cmpt276.group16.transcript.Terms;
 
 // Sorts the courses offered next semester into the ones a student can take (#38),

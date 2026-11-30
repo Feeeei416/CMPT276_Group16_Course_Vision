@@ -17,6 +17,7 @@ import cmpt276.group16.models.TermKind;
 import cmpt276.group16.services.PlanChange;
 import cmpt276.group16.services.PlanListService;
 import cmpt276.group16.services.PlanPrerequisites;
+import cmpt276.group16.services.PlanSeasons;
 import cmpt276.group16.services.PlanService;
 import cmpt276.group16.services.PlanService.TermPlan;
 import jakarta.servlet.http.HttpSession;
@@ -35,13 +36,15 @@ public class PlanController {
     private final PlanService planService;
     private final PlanListService planListService;
     private final PlanPrerequisites planPrerequisites;
+    private final PlanSeasons planSeasons;
 
     public PlanController(PlanOwner.Finder planOwners, PlanService planService, PlanListService planListService,
-            PlanPrerequisites planPrerequisites) {
+            PlanPrerequisites planPrerequisites, PlanSeasons planSeasons) {
         this.planOwners = planOwners;
         this.planService = planService;
         this.planListService = planListService;
         this.planPrerequisites = planPrerequisites;
+        this.planSeasons = planSeasons;
     }
 
     @GetMapping({"/student/plan", ADVISOR + "/plan"})
@@ -78,6 +81,7 @@ public class PlanController {
         model.addAttribute("termPlans", termPlans);
         // Worked out again on every visit, so adding or moving a missing course clears its flag
         model.addAttribute("missing", planPrerequisites.missingFor(owner.student(), termPlans));
+        model.addAttribute("seasonFlags", planSeasons.flagsFor(termPlans));
         model.addAttribute("nextSemester", planService.nextSemester());
         model.addAttribute("years", planService.plannableYears());
         model.addAttribute("seasons", Season.values());
