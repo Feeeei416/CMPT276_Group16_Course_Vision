@@ -20,4 +20,7 @@ public interface CourseOfferingRepository extends JpaRepository<CourseOffering, 
 
     // Every term this course ran in, for working out which recent terms it was offered in
     List<CourseOffering> findByCourseIdAndOfferedTrue(Long courseId);
+
+    // Every term these courses ran in, in one query, for pages that show many courses at once
+    List<CourseOffering> findByCourseIdInAndOfferedTrue(Collection<Long> courseId);
 }
