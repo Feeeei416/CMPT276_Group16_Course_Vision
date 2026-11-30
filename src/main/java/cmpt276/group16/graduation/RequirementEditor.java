@@ -1,7 +1,8 @@
 package cmpt276.group16.graduation;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,8 +23,8 @@ import tools.jackson.databind.node.ObjectNode;
 // writes it, and adds, changes and removes requirements typed in that format, with the file's checks.
 // Any change marks the set as edited in the app, so the loader won't replace it on the next start.
 // One transaction per method, and the JSON is checked before anything is saved, so a mistake changes nothing
-@Service 
-@Transactional 
+@Service
+@Transactional
 public class RequirementEditor {
 
     // The entry years a set can be copied to
@@ -102,7 +103,8 @@ public class RequirementEditor {
         set.markEditedInApp();
     }
 
-    // Replaces the requirement with the one typed, in the same place in the set
+    // Every rule goes in at the same position. When one requirement is typed as more than one rule, rules at
+    // the same position are read back in id order, so they stay in the order they were typed
     public void update(Long requirementId, String json) {
         // Checked first, so a mistake leaves the requirement as it was
         List<RuleEntry> rules = RequirementFile.parseRequirement(json);
