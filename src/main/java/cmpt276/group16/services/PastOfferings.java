@@ -80,13 +80,25 @@ public class PastOfferings {
         if (courseIds.isEmpty()) {
             return Map.of();
         }
+        return onlySeasonsFrom(offeringRepository.findByCourseIdInAndOfferedTrue(courseIds), today);
+    }
 
+    // The same, from offerings already fetched with findByCourseIdInAndOfferedTrue, for a page that needs them for
+    // something else too, like My plan.
+    // This term only rules a course out: one running now in another season isn't flagged, since this term's data
+    // is usually loaded and shows the course doesn't run only in that season anymore
+    static Map<Long, Season> onlySeasonsFrom(List<CourseOffering> offerings, LocalDate today) {
         Set<YearAndSeason> recent = new HashSet<>(recentTerms(today));
         Map<Long, List<YearAndSeason>> ran = new HashMap<>();
-        for (CourseOffering offering : offeringRepository.findByCourseIdInAndOfferedTrue(courseIds)) {
+        Set<Long> runningNow = new HashSet<>();
+        YearAndSeason thisTerm = YearAndSeason.of(today);
+        for (CourseOffering offering : offerings) {
             YearAndSeason term = new YearAndSeason(offering.getTerm().getTermYear(), offering.getTerm().getSeason());
             if (recent.contains(term)) {
                 ran.computeIfAbsent(offering.getCourse().getId(), id -> new ArrayList<>()).add(term);
+            }
+            if (term.equals(thisTerm)){
+                runningNow.add(offering.getCourse().getId());
             }
         }
 
@@ -94,7 +106,13 @@ public class PastOfferings {
         for (Map.Entry<Long, List<YearAndSeason>> entry : ran.entrySet()) {
             Long courseId = entry.getKey();
             List<YearAndSeason> courseList = entry.getValue();
-            onlySeason(courseList).ifPresent(season -> result.put(courseId, season));
+            Optional<Season> only = onlySeason(courseList);
+            if (only.isPresent()) {
+                boolean runsNowInAnotherSeason = runningNow.contains(courseId) && only.get() != thisTerm.season();
+                if (!runsNowInAnotherSeason) {
+                    result.put(courseId, only.get());
+                }
+            }
         }
         return result;
     }

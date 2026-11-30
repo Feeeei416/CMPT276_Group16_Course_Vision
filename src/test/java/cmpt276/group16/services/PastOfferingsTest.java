@@ -266,4 +266,27 @@ class PastOfferingsTest {
     void onlyInWithNoCoursesIsEmpty() {
         assertThat(pastOfferings.onlyIn(Season.SPRING, List.of(), TODAY)).isEmpty();
     }
+
+    // A course that ran in Spring twice but is running now in 2026 Fall doesn't run only in Spring anymore
+    @Test
+    void courseRunningThisTermInAnotherSeasonIsntFlagged() {
+        Course course = saveCourse("383");
+        saveOffering(course, 2025, Season.SPRING, true);
+        saveOffering(course, 2026, Season.SPRING, true);
+        saveOffering(course, 2026, Season.FALL, true);
+
+        assertThat(pastOfferings.onlySeasons(List.of(course.getId()), TODAY)).isEmpty();
+    }
+
+    // Listed this term but not offered doesn't rule it out
+    @Test
+    void courseNotOfferedThisTermIsStillFlagged() {
+        Course course = saveCourse("383");
+        saveOffering(course, 2025, Season.SPRING, true);
+        saveOffering(course, 2026, Season.SPRING, true);
+        saveOffering(course, 2026, Season.FALL, false);
+
+        assertThat(pastOfferings.onlySeasons(List.of(course.getId()), TODAY))
+                .containsExactly(Map.entry(course.getId(), Season.SPRING));
+    }
 }

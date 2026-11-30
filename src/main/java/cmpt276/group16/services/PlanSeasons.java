@@ -21,12 +21,10 @@ public class PlanSeasons {
     public record Flags(Map<Long, Season> badges, Map<Long, String> warnings) {
     }
 
-    private final PastOfferings pastOfferings;
     private final CourseOfferingRepository offeringRepository;
     private final Clock clock;
 
-    public PlanSeasons(PastOfferings pastOfferings, CourseOfferingRepository offeringRepository, Clock clock) {
-        this.pastOfferings = pastOfferings;
+    public PlanSeasons(CourseOfferingRepository offeringRepository, Clock clock) {
         this.offeringRepository = offeringRepository;
         this.clock = clock;
     }
@@ -34,7 +32,7 @@ public class PlanSeasons {
     // termPlans as PlanService.termPlans returns them
     @Transactional(readOnly = true)
     public Flags flagsFor(List<TermPlan> termPlans) {
-        List<Long> ids = new ArrayList<>();
+        Set<Long> ids = new HashSet<>();
         for (TermPlan plan : termPlans) {
             for (PlannedCourse planned : plan.courses()) {
                 Long id = planned.getCourse().getId();
@@ -45,9 +43,11 @@ public class PlanSeasons {
             return new Flags(Map.of(), Map.of());
         }
 
-        Map<Long, Season> onlySeasons = pastOfferings.onlySeasons(ids, LocalDate.now(clock));
+        List<CourseOffering> offerings = offeringRepository.findByCourseIdInAndOfferedTrue(ids);
+        Map<Long, Season> onlySeasons = PastOfferings.onlySeasonsFrom(offerings, LocalDate.now(clock));
+
         Map<Long, Set<YearAndSeason>> offered = new HashMap<>(); 
-        for (CourseOffering offering : offeringRepository.findByCourseIdInAndOfferedTrue(ids)){
+        for (CourseOffering offering : offerings){
             YearAndSeason term = new YearAndSeason(offering.getTerm().getTermYear(), offering.getTerm().getSeason());
             offered.computeIfAbsent(offering.getCourse().getId(), id -> new HashSet<>()).add(term);
         }
