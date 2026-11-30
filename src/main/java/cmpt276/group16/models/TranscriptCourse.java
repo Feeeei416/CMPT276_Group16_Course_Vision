@@ -97,7 +97,7 @@ public class TranscriptCourse {
             String grade) {
         if (!subject.equals(this.subject) || !number.equals(this.number)) {
             this.course = null;
-            this.topic=null;
+            this.topic = null;
         }
         this.term = term;
         this.subject = subject;

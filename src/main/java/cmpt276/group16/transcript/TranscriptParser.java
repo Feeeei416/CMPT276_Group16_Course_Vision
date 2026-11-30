@@ -101,7 +101,7 @@ public class TranscriptParser {
                 continue;
             } else if (LOOKS_LIKE_COURSE.matcher(line).matches()) {
                 skippedLines.add(line);
-            } 
+            }
             lastLineWasCourse = false;
         }
         return new TranscriptParseResult(courses, skippedLines);

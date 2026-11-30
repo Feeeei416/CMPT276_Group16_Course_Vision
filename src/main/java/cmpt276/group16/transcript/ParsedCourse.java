@@ -14,7 +14,7 @@ public record ParsedCourse(
         String title,
         BigDecimal units,
         String grade,
-        String topic ) implements Serializable {
+        String topic) implements Serializable {
 
     // Keeps saved sessions readable
     private static final long serialVersionUID = 1L;
