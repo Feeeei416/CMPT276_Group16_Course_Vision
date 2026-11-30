@@ -98,4 +98,18 @@ public class PastOfferings {
         }
         return result;
     }
+
+    // The courses that run only in this season, for a page about one term like Eligible courses, where a badge
+    // means "once a year, so the next chance after this is a year later". 
+    // A course whose only season is another one is left out too:
+    // it's on a page for this season, so it doesn't run only then anymore
+    public Set<Long> onlyIn(Season season, Collection<Long> courseIds, LocalDate today) {
+        Set<Long> courseId = new HashSet<>();
+        for (Map.Entry<Long, Season> entry : onlySeasons(courseIds, today).entrySet()) {
+            if (entry.getValue() == season) {
+                courseId.add(entry.getKey());
+            }
+        }
+        return courseId;
+    }
 }

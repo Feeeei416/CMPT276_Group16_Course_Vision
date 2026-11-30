@@ -24,6 +24,7 @@ import cmpt276.group16.models.Term;
 import cmpt276.group16.models.TermRepository;
 import cmpt276.group16.models.TranscriptCourse;
 import cmpt276.group16.models.TranscriptCourseRepository;
+import cmpt276.group16.services.EligibilityService.CourseResult;
 import cmpt276.group16.transcript.Terms;
 
 // Sorts the courses offered next semester into the ones a student can take (#38),
@@ -42,6 +43,21 @@ public class EligibilityService {
     // termKnown: false when there is no course data for that term yet, so every list is empty
     public record Eligibility(String term, boolean termKnown, List<CourseResult> eligible,
             List<CourseResult> notEligible, List<CourseResult> unchecked) {
+
+        // Every course on the page, across the three lists, so more about them can be looked up in one query
+        public List<Long> courseIds() {
+            List<Long> courseId = new ArrayList<>();
+            for (CourseResult result : eligible) {
+                courseId.add(result.course().getId());
+            }
+            for (CourseResult result : notEligible) {
+                courseId.add(result.course().getId());
+            }
+            for (CourseResult result : unchecked) {
+                courseId.add(result.course().getId());
+            }
+            return courseId;
+        }
     }
 
     private final TermRepository termRepository;

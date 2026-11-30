@@ -241,4 +241,29 @@ class PastOfferingsTest {
         verify(counting, times(1)).findByCourseIdInAndOfferedTrue(anyCollection());
         verifyNoMoreInteractions(counting);
     }
+
+    // -- Only in one season, for a page about one term --
+
+    // Eligible courses marks a course only when its one season is next term's
+    @Test
+    void onlyInKeepsCoursesThatRunOnlyInThatSeason() {
+        Course springOnly = saveCourse("383");
+        saveOffering(springOnly, 2025, Season.SPRING, true);
+        saveOffering(springOnly, 2026, Season.SPRING, true);
+        Course fallOnly = saveCourse("307");
+        saveOffering(fallOnly, 2024, Season.FALL, true);
+        saveOffering(fallOnly, 2025, Season.FALL, true);
+        Course twoSeasons = saveCourse("225");
+        saveOffering(twoSeasons, 2025, Season.SPRING, true);
+        saveOffering(twoSeasons, 2025, Season.FALL, true);
+
+        assertThat(pastOfferings.onlyIn(Season.SPRING,
+                List.of(springOnly.getId(), fallOnly.getId(), twoSeasons.getId()), TODAY))
+                .containsExactly(springOnly.getId());
+    }
+
+    @Test
+    void onlyInWithNoCoursesIsEmpty() {
+        assertThat(pastOfferings.onlyIn(Season.SPRING, List.of(), TODAY)).isEmpty();
+    }
 }
