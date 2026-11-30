@@ -604,7 +604,8 @@ class PrerequisiteCheckTest {
                 .isEqualTo("CMPT 225 is still in progress, and they need C- or better.");
         assertThat(PrerequisiteCheck.forAdvisor("Needs 60 units, which you'll have after your courses in progress."))
                 .isEqualTo("Needs 60 units, which they'll have after their courses in progress.");
-        assertThat(PrerequisiteCheck.forAdvisor("Needs 60 units, which you'll have after the courses planned before then."))
+        assertThat(PrerequisiteCheck.forAdvisor(
+                "Needs 60 units, which you'll have after the courses planned before then."))
                 .isEqualTo("Needs 60 units, which they'll have after the courses planned before then.");
         assertThat(PrerequisiteCheck.forAdvisor("Needs CMPT 225 before 2027 Fall."))
                 .isEqualTo("Needs CMPT 225 before 2027 Fall.");
@@ -614,7 +615,8 @@ class PrerequisiteCheckTest {
     @Test
     void realNotesForAnAdvisorHaveNoYou() {
         requires(null, "CMPT", "225", "C-");
-        PrerequisiteCheck.Result failed = PrerequisiteCheck.check(rules, List.of(took("2025 Fall", "CMPT", "225", "D")));
+        PrerequisiteCheck.Result failed = PrerequisiteCheck.check(rules,
+                List.of(took("2025 Fall", "CMPT", "225", "D")));
         PrerequisiteCheck.Result inProgress = PrerequisiteCheck.check(rules,
                 List.of(took("2026 Fall", "CMPT", "225", null)));
 

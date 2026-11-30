@@ -67,7 +67,8 @@ public class GraduationReportService {
 
     // Every course that can count, once each:
     //  - from the record: the attempt with the best grade that earned credit (the most recent on a tie),
-    //    or else the attempt in progress. A course only failed or withdrawn from doesn't count, unless it's planned again.
+    //    or else the attempt in progress. A course only failed or withdrawn from doesn't count,
+    //    unless it's planned again.
     //  - from the main plan and next semester's schedule: courses not already completed or in progress
     List<StudentCourse> coursesOf(StudentProfile student) {
         // The SFU course behind each code, for its WQB designations
@@ -187,18 +188,22 @@ public class GraduationReportService {
         return groups;
     }
 
-    // The attempt that counts for a repeated course, the way SFU and My courses count it (#100): the higher grade,
-    // and the most recent of attempts with the same grade. So a B then a D counts the B.
-    // P, CR, CC, AE and transfer credit have no letter to compare, so a letter grade comes before them
-    private static Optional<TranscriptCourse> best(List<TranscriptCourse> attempts) {
-        Comparator<TranscriptCourse> byGrade = Comparator.comparingInt(course -> gradeRank(course.getGrade()));
+    // The attempt that counts for a repeated course, the way SFU and the GPA on My courses count it (#100):
+    // the higher grade, and the most recent of attempts with the same grade. So a B then a D counts the B.
+    // attempts: only ones that earned credit
+    static Optional<TranscriptCourse> best(List<TranscriptCourse> attempts) {
+        Comparator<TranscriptCourse> byGrade = Comparator.comparingDouble(course -> gradeRank(course.getGrade()));
         return attempts.stream().max(byGrade.thenComparing(TranscriptCourse::getTerm, Terms.OLDEST_FIRST));
     }
 
-    // Higher is better: A+ is highest. 0 for a grade that isn't a letter
-    private static int gradeRank(String grade) {
+    // Higher is better: A+ is highest. P, CR, CC, AE and transfer credit have no letter grade, but they meet any
+    // minimum grade (RequirementCheck.meetsMinimum), so they rank after C- and before D, which might not
+    private static double gradeRank(String grade) {
         int index = Grades.LETTER.indexOf(grade);
-        return index < 0 ? 0 : Grades.LETTER.size() - index;
+        if (index < 0) {
+            return Grades.LETTER.size() - Grades.LETTER.indexOf("D") + 0.5;
+        }
+        return Grades.LETTER.size() - index;
     }
 
     // The most recent attempt, by term

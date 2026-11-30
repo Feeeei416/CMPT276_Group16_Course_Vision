@@ -31,7 +31,8 @@ import jakarta.servlet.http.HttpSession;
 
 // #71: an advisor's read-only view of one assigned student, to prepare for an advising appointment:
 // their course record, eligible courses, next semester's schedule, main plan and Graduation Report (#100).
-// Prerequisite notes are written to the student ("you have D"), so here they say "they" instead. The plan links open the student's plans for editing (#73).
+// The plan links open the student's plans for editing (#73). Prerequisite notes are written to the student
+// ("you have D"), so here they say "they" instead.
 // The advisor's comments on the student's report are listed here too, and posted to AdvisorCommentController (#72).
 // AuthInterceptor only lets advisors reach /advisor/**, so students and IT managers never get here
 @Controller
