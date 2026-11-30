@@ -104,8 +104,9 @@ public class EligibilityService {
 
     // PARSED means the rules are saved (none saved means no prerequisites).
     // A course with no prerequisite text has nothing to check either.
-    // Otherwise the parser failed or hasn't run yet, so the student is shown the text instead
-    private static boolean canBeChecked(Course course) {
+    // Otherwise the parser failed or hasn't run yet, so the student is shown the text instead.
+    // My plan and My schedule use it too, to say when to check the Calendar (#100)
+    static boolean canBeChecked(Course course) {
         return course.getParseStatus() == Course.ParseStatus.PARSED
                 || course.getPrereqText() == null
                 || course.getPrereqText().isBlank();

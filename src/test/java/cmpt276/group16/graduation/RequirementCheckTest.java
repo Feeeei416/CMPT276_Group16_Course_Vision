@@ -523,4 +523,34 @@ class RequirementCheckTest {
 
         assertThat(report().units().needed()).isNull();
     }
+
+    // ---- Transfer credit by level (#100) ----
+
+    // "MATH 3XX" isn't one SFU course, but its level is known
+    @Test
+    void transferCreditReadsItsLevelFromTheNumber() {
+        assertThat(done("MATH 3XX", "TR").numberValue()).isEqualTo(300);
+        assertThat(done("CMPT 1XX", "TR").numberValue()).isEqualTo(100);
+        assertThat(done("CMPT 105W", "A").numberValue()).isEqualTo(105);
+    }
+
+    @Test
+    void upperDivisionTransferCreditCountsTowardUpperDivisionUnits() {
+        totalUnits("6", 300);
+
+        Result upper = result(report(done("MATH 3XX", "TR"), done("CMPT 307", "A"), done("CMPT 1XX", "TR")), 0);
+
+        assertThat(upper.status()).isEqualTo(Status.COMPLETED);
+        assertThat(upper.progress()).isEqualTo("6 of 6 units completed");
+    }
+
+    // A range like "CMPT 400 and above" is about specific SFU courses, so an advisor places transfer credit in it
+    @Test
+    void transferCreditDoesntMatchARange() {
+        depth();
+
+        Result depth = result(report(done("CMPT 4XX", "TR"), done("CMPT 405", "A")), 0);
+
+        assertThat(counted(depth)).containsExactly("CMPT 405 (A)");
+    }
 }

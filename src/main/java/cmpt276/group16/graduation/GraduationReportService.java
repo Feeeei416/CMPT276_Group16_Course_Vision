@@ -2,6 +2,7 @@ package cmpt276.group16.graduation;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -65,8 +66,8 @@ public class GraduationReportService {
     }
 
     // Every course that can count, once each:
-    //  - from the record: the latest attempt that earned credit, or else the attempt in progress.
-    //    A course only failed or withdrawn from doesn't count, unless it's planned again.
+    //  - from the record: the attempt with the best grade that earned credit (the most recent on a tie),
+    //    or else the attempt in progress. A course only failed or withdrawn from doesn't count, unless it's planned again.
     //  - from the main plan and next semester's schedule: courses not already completed or in progress
     List<StudentCourse> coursesOf(StudentProfile student) {
         // The SFU course behind each code, for its WQB designations
@@ -75,7 +76,7 @@ public class GraduationReportService {
         Set<String> taken = new HashSet<>();
 
         for (List<TranscriptCourse> attempts : attemptsByCode(transcriptCourseRepository.findByStudentOrderByIdAsc(student))) {
-            Optional<TranscriptCourse> counted = latest(attempts.stream()
+            Optional<TranscriptCourse> counted = best(attempts.stream()
                     .filter(course -> Grades.earnsCredit(course.getGrade())).toList());
             State state = State.COMPLETED;
             if (counted.isEmpty()) {
@@ -184,6 +185,20 @@ public class GraduationReportService {
         }
         groups.addAll(byCode.values());
         return groups;
+    }
+
+    // The attempt that counts for a repeated course, the way SFU and My courses count it (#100): the higher grade,
+    // and the most recent of attempts with the same grade. So a B then a D counts the B.
+    // P, CR, CC, AE and transfer credit have no letter to compare, so a letter grade comes before them
+    private static Optional<TranscriptCourse> best(List<TranscriptCourse> attempts) {
+        Comparator<TranscriptCourse> byGrade = Comparator.comparingInt(course -> gradeRank(course.getGrade()));
+        return attempts.stream().max(byGrade.thenComparing(TranscriptCourse::getTerm, Terms.OLDEST_FIRST));
+    }
+
+    // Higher is better: A+ is highest. 0 for a grade that isn't a letter
+    private static int gradeRank(String grade) {
+        int index = Grades.LETTER.indexOf(grade);
+        return index < 0 ? 0 : Grades.LETTER.size() - index;
     }
 
     // The most recent attempt, by term

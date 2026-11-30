@@ -118,6 +118,9 @@
                         <!-- Prerequisites that won't be met by this term; nothing when they all are -->
                         <span class="plan-course-flag" th:each="sentence : ${missing[course.id]}"
                               th:text="${sentence}">Needs CMPT 125 with C- or better.</span>
+                        <!-- #100: the app couldn't read this course's prerequisites, so it can't flag anything -->
+                        <span class="plan-course-note muted"
+                              th:if="${unchecked.contains(course.id)}">Check this course's prerequisites in the Calendar.</span>
                     </span>
                     <form method="post" th:action="@{${owner.basePath()} + '/plan/courses/{id}/remove'(id=${course.id})}">
                         <input type="hidden" name="planId" th:if="${viewedPlanId != null}" th:value="${viewedPlanId}">
