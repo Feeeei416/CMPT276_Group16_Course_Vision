@@ -14,60 +14,59 @@
         <!-- Set by TranscriptController after the student confirms -->
         <div th:if="${message}" th:text="${message}" class="notice-message" role="status">Saved 8 courses from your transcript.</div>
 
-        <section>
-            <h2 class="section-label">Transcript</h2>
-            <p>Upload your SFU unofficial transcript and we'll fill in the courses you've taken.</p>
-            <a class="btn btn-primary" th:href="@{/student/transcript}">Upload transcript</a>
-        </section>
+        <!-- One card per part of the app. On a laptop they sit side by side, on a phone one under the other -->
+        <div class="home-grid">
+            <section class="home-card">
+                <h2 class="section-label">Transcript</h2>
+                <p>Upload your SFU unofficial transcript and we'll fill in the courses you've taken.</p>
+                <div class="actions">
+                    <a class="btn btn-primary" th:href="@{/student/transcript}">Upload transcript</a>
+                </div>
+            </section>
 
-        <hr>
+            <section class="home-card">
+                <h2 class="section-label">Your courses</h2>
+                <p th:if="${hasCourses}">See your courses and GPA, and add, edit or remove a course.</p>
+                <p th:unless="${hasCourses}">No courses yet. Upload your transcript to add them, or add them by hand.</p>
+                <div class="actions">
+                    <a class="btn btn-primary" th:href="@{/student/courses}">My courses</a>
+                </div>
+            </section>
 
-        <section>
-            <h2 class="section-label">Your courses</h2>
-            <p th:if="${courses.isEmpty()}">No courses yet. Upload your transcript to add them, or add them by hand.</p>
-            <!-- Shown even with no courses, since My courses is where courses are added by hand -->
-            <p><a th:href="@{/student/courses}" class="btn btn-primary">My courses</a></p>
-            <th:block th:unless="${courses.isEmpty()}">
-                <div th:replace="~{fragments/course-table :: courseTable(${courses})}"></div>
-            </th:block>
-        </section>
+            <section class="home-card">
+                <h2 class="section-label">Your schedule</h2>
+                <p>Choose your courses and sections for next semester, and keep other versions to compare.</p>
+                <div class="actions">
+                    <a class="btn btn-primary" th:href="@{/student/schedule/next-semester}">My schedule</a>
+                    <a class="link" th:href="@{/student/schedules}">All my schedules</a>
+                </div>
+            </section>
 
-        <hr>
-        
-        <section>
-            <h2 class="section-label">Your schedule</h2>
-            <p>Choose your courses and sections for next semester, and keep other versions to compare.</p>
-            <div class="actions">
-                <a class="btn btn-primary" th:href="@{/student/schedule/next-semester}">My schedule</a>
-                <a class="link" th:href="@{/student/schedules}">All my schedules</a>
-            </div>
-        </section>
+            <section class="home-card">
+                <h2 class="section-label">Next semester</h2>
+                <p>See which courses you can take next semester, and what's missing for the rest.</p>
+                <div class="actions">
+                    <a class="btn btn-primary" th:href="@{/student/eligible}">Eligible courses</a>
+                </div>
+            </section>
 
-        <hr>
-        <section>
-            <h2 class="section-label">Next semester</h2>
-            <p>See which courses you can take next semester, and what's missing for the rest.</p>
-            <a class="btn btn-primary" th:href="@{/student/eligible}">Eligible courses</a>
-        </section>
+            <section class="home-card">
+                <h2 class="section-label">Your plan</h2>
+                <p>Plan the courses you want to take in the terms after next semester, and keep other versions to compare.</p>
+                <div class="actions">
+                    <a class="btn btn-primary" th:href="@{/student/plan}">My plan</a>
+                    <a class="link" th:href="@{/student/plans}">All my plans</a>
+                </div>
+            </section>
 
-        <hr>
-
-        <section>
-            <h2 class="section-label">Your plan</h2>
-            <p>Plan the courses you want to take in the terms after next semester, and keep other versions to compare.</p>
-            <div class="actions">
-                <a class="btn btn-primary" th:href="@{/student/plan}">My plan</a>
-                <a class="link" th:href="@{/student/plans}">All my plans</a>
-            </div>
-        </section>
-
-        <hr>
-
-        <section>
-            <h2 class="section-label">Graduation</h2>
-            <p>See which of your degree requirements are completed, in progress, planned or still remaining.</p>
-            <a class="btn btn-primary" th:href="@{/student/graduation-report}">Graduation Report</a>
-        </section>
+            <section class="home-card">
+                <h2 class="section-label">Graduation</h2>
+                <p>See which of your degree requirements are completed, in progress, planned or still remaining.</p>
+                <div class="actions">
+                    <a class="btn btn-primary" th:href="@{/student/graduation-report}">Graduation Report</a>
+                </div>
+            </section>
+        </div>
     </main>
 </body>
 </html>

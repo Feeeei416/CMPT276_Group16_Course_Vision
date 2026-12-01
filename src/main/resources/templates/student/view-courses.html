@@ -60,10 +60,6 @@
           <span th:unless="${gpa.hasUpperDivision()}" class="muted">No upper-division GPA yet</span>
         </p>
         <p class="muted" th:unless="${gpa.hasCumulative()}">No GPA yet. It starts once a course has a letter grade.</p>
-        <p class="muted field-hint" th:if="${gpa.hasCumulative() and !owner.byAdvisor()}">Calculated from your record
-          with SFU's grading scale. Your official GPA is on your SFU transcript.</p>
-        <p class="muted field-hint" th:if="${gpa.hasCumulative() and owner.byAdvisor()}">Calculated from their record
-          with SFU's grading scale. Their official GPA is on their SFU transcript.</p>
       </th:block>
 
       <p th:if="${coursesByTerm.isEmpty() and owner.byAdvisor()}">
@@ -78,7 +74,7 @@
         >
         or add a course below.
       </p>
-      <section th:each="entry : ${coursesByTerm}">
+      <section class="course-term" th:each="entry : ${coursesByTerm}">
         <h2 class="section-label" th:text="${entry.key}"></h2>
         <th:block th:with="editable=true">
           <div
