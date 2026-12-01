@@ -115,9 +115,16 @@
                     <span>
                         <span th:text="${course.code}">CMPT 225</span>
                         <span class="muted" th:text="${course.title}">Data Structures and Programming</span>
+                        <!-- Runs only once a year, in this term's season -->
+                        <span class="badge badge-muted" th:if="${seasonFlags.badges()[course.id] != null}"
+                              th:text="|${seasonFlags.badges()[course.id].showName} only|">Fall only</span>
                         <!-- Prerequisites that won't be met by this term; nothing when they all are -->
                         <span class="plan-course-flag" th:each="sentence : ${missing[course.id]}"
                               th:text="${sentence}">Needs CMPT 125 with C- or better.</span>
+                        <!-- Runs only in another season, so it may not be offered in this term -->
+                        <span class="plan-course-flag" th:if="${seasonFlags.warnings()[course.id] != null}"
+                              th:text="${seasonFlags.warnings()[course.id]}">CMPT 383 usually runs only in Fall, so it
+                            may not be offered in 2027 Summer.</span>
                         <!-- #100: the app couldn't read this course's prerequisites, so it can't flag anything -->
                         <span class="plan-course-note muted"
                               th:if="${unchecked.contains(course.id)}">Check this course's prerequisites in the Calendar.</span>

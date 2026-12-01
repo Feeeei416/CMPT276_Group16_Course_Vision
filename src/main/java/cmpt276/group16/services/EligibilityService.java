@@ -42,6 +42,21 @@ public class EligibilityService {
     // termKnown: false when there is no course data for that term yet, so every list is empty
     public record Eligibility(String term, boolean termKnown, List<CourseResult> eligible,
             List<CourseResult> notEligible, List<CourseResult> unchecked) {
+
+        // Every course on the page, across the three lists, so more about them can be looked up in one query
+        public List<Long> courseIds() {
+            List<Long> courseId = new ArrayList<>();
+            for (CourseResult result : eligible) {
+                courseId.add(result.course().getId());
+            }
+            for (CourseResult result : notEligible) {
+                courseId.add(result.course().getId());
+            }
+            for (CourseResult result : unchecked) {
+                courseId.add(result.course().getId());
+            }
+            return courseId;
+        }
     }
 
     private final TermRepository termRepository;

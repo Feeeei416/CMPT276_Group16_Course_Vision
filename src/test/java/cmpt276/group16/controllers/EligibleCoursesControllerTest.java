@@ -115,6 +115,13 @@ class EligibleCoursesControllerTest {
         requisiteRuleRepository.save(rule);
     }
 
+    // An offering in a past term
+    private void ranIn(Course course, int year, Season season) {
+        Term term = termRepository.findByTermYearAndSeason(year, season)
+                .orElseGet(() -> termRepository.save(new Term(year, season)));
+        courseOfferingRepository.save(new CourseOffering(course, term, true));
+    }
+
     private void record(StudentProfile student, ParsedCourse... courses) {
         transcriptService.replaceCourses(student, List.of(courses));
     }
@@ -255,5 +262,48 @@ class EligibleCoursesControllerTest {
 
         assertThat(page(emma)).containsSubsequence("Not yet", "CMPT 225", "Needs CMPT 125 with C- or better.");
         assertThat(page(sam)).containsSubsequence("You can take", "CMPT 225", "Not yet");
+    }
+
+    // A course that only runs in Spring is marked in every list, so the student knows the next chance
+    // after 2027 Spring is a year later
+    @Test
+    void onceAYearCoursesAreMarkedInEveryList() throws Exception {
+        StudentProfile student = saveStudent("emma@example.com", "Emma");
+        Course canTake = offered("CMPT", "383", "Comparative Programming Languages", null);
+        Course blocked = offered("CMPT", "300", "Operating Systems I", "CMPT 225 with a minimum grade of C-.");
+        requires(blocked, "CMPT", "225", "C-");
+        Course unchecked = offered("CMPT", "419", "Special Topics", "Permission of the instructor.");
+        unchecked.setParseStatus(Course.ParseStatus.FAILED);
+        courseRepository.save(unchecked);
+        for (Course course : List.of(canTake, blocked, unchecked)) {
+            ranIn(course, 2025, Season.SPRING);
+            ranIn(course, 2026, Season.SPRING);
+        }
+
+        assertThat(page(student)).containsSubsequence(
+                "You can take", "CMPT 383", "Spring only",
+                "Not yet", "CMPT 300", "Spring only",
+                "Check these yourself", "CMPT 419", "Spring only");
+    }
+
+    @Test
+    void coursesThatRunInMoreThanOneSeasonArentMarked() throws Exception {
+        StudentProfile student = saveStudent("emma@example.com", "Emma");
+        Course course = offered("CMPT", "225", "Data Structures", null);
+        ranIn(course, 2025, Season.SPRING);
+        ranIn(course, 2025, Season.FALL);
+
+        assertThat(page(student)).contains("CMPT 225").doesNotContain("Spring only");
+    }
+
+    // It only ran in Fall before, but it's on next Spring's list, so "Fall only" would be wrong
+    @Test
+    void courseWhoseOnlySeasonIsAnotherOneIsntMarked() throws Exception {
+        StudentProfile student = saveStudent("emma@example.com", "Emma");
+        Course course = offered("CMPT", "307", "Data Structures and Algorithms", null);
+        ranIn(course, 2024, Season.FALL);
+        ranIn(course, 2025, Season.FALL);
+
+        assertThat(page(student)).contains("CMPT 307").doesNotContain("Fall only").doesNotContain("Spring only");
     }
 }

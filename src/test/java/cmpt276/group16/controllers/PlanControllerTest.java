@@ -33,21 +33,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
-import cmpt276.group16.models.Course;
-import cmpt276.group16.models.CourseRepository;
-import cmpt276.group16.models.NodeType;
-import cmpt276.group16.models.Plan;
-import cmpt276.group16.models.PlanTerm;
-import cmpt276.group16.models.PlannedCourse;
-import cmpt276.group16.models.Program;
-import cmpt276.group16.models.RequisiteRule;
-import cmpt276.group16.models.RequisiteRuleRepository;
-import cmpt276.group16.models.Role;
-import cmpt276.group16.models.RuleKind;
-import cmpt276.group16.models.StudentProfile;
-import cmpt276.group16.models.StudentProfileRepository;
-import cmpt276.group16.models.TermKind;
-import cmpt276.group16.models.User;
+import cmpt276.group16.models.*;
 import cmpt276.group16.models.UserRepository;
 import cmpt276.group16.services.PlanListService;
 import cmpt276.group16.services.PlanService;
@@ -91,6 +77,12 @@ class PlanControllerTest {
 
     @Autowired
     private PlanListService planListService;
+
+    @Autowired
+    private TermRepository termRepository;
+
+    @Autowired
+    private CourseOfferingRepository courseOfferingRepository;
 
     private StudentProfile priya;
     private StudentProfile marcus;
@@ -146,6 +138,14 @@ class PlanControllerTest {
                 .flatMap(termPlan -> termPlan.courses().stream())
                 .map(PlannedCourse::getCode)
                 .toList();
+    }
+
+    // Records that CMPT <number> ran in a term, or is offered in a loaded term
+    private void ranIn(String number, int year, Season season) {
+        Course course = courseRepository.findBySubjectAndNumber("CMPT", number).orElseThrow();
+        Term term = termRepository.findByTermYearAndSeason(year, season)
+                .orElseGet(() -> termRepository.save(new Term(year, season)));
+        courseOfferingRepository.save(new CourseOffering(course, term, true));
     }
 
     // -- Who can open the page --
@@ -594,5 +594,61 @@ class PlanControllerTest {
                 .contains("/student/plan/terms/" + summer + "/courses")
                 .contains("Co-op term. Add its work term")
                 .contains("placeholder=\"Co-op course, e.g. CMPT 426\"");
+    }
+
+        // -- Courses offered in only one season (#102) --
+
+    // CMPT 276 only ran in Fall, so planning it for a Fall says it's the once-a-year chance
+    @Test
+    void courseInItsOnlySeasonGetsABadge() throws Exception {
+        ranIn("276", 2024, Season.FALL);
+        ranIn("276", 2025, Season.FALL);
+        planService.addTerm(priya, 2027, "FALL");
+        planService.addCourse(priya, termId(priya, "2027 Fall"), "CMPT 276");
+
+        mockMvc.perform(get("/student/plan").session(sessionFor(priya)))
+               .andExpect(content().string(containsString("Fall only")))
+               .andExpect(content().string(not(containsString("usually runs only"))));
+    }
+
+    @Test
+    void courseInAnotherSeasonIsWarnedAbout() throws Exception {
+        ranIn("276", 2024, Season.FALL);
+        ranIn("276", 2025, Season.FALL);
+        planService.addTerm(priya, 2027, "SUMMER");
+        planService.addCourse(priya, termId(priya, "2027 Summer"), "CMPT 276");
+
+        mockMvc.perform(get("/student/plan").session(sessionFor(priya)))
+               .andExpect(content().string(containsString(
+                       "CMPT 276 usually runs only in Fall, so it may not be offered in 2027 Summer.")))
+               .andExpect(content().string(not(containsString("Fall only"))));
+    }
+
+    // 2027 Summer's course data is loaded and has CMPT 276, so the pattern doesn't matter anymore
+    @Test
+    void courseAlreadyOfferedInThatTermIsntWarnedAbout() throws Exception {
+        ranIn("276", 2024, Season.FALL);
+        ranIn("276", 2025, Season.FALL);
+        planService.addTerm(priya, 2027, "SUMMER");
+        ranIn("276", 2027, Season.SUMMER);
+        planService.addCourse(priya, termId(priya, "2027 Summer"), "CMPT 276");
+
+        mockMvc.perform(get("/student/plan").session(sessionFor(priya)))
+               .andExpect(content().string(containsString("CMPT 276")))
+               .andExpect(content().string(not(containsString("usually runs only"))))
+               .andExpect(content().string(not(containsString("Fall only"))));
+    }
+
+    @Test
+    void courseThatRunsInMoreThanOneSeasonIsntFlagged() throws Exception {
+        ranIn("225", 2025, Season.SPRING);
+        ranIn("225", 2025, Season.FALL);
+        planService.addTerm(priya, 2027, "FALL");
+        planService.addCourse(priya, termId(priya, "2027 Fall"), "CMPT 225");
+
+        mockMvc.perform(get("/student/plan").session(sessionFor(priya)))
+               .andExpect(content().string(containsString("CMPT 225")))
+               .andExpect(content().string(not(containsString("Fall only"))))
+               .andExpect(content().string(not(containsString("usually runs only"))));
     }
 }
