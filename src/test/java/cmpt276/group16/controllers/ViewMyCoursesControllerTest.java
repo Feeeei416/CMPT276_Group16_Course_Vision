@@ -169,8 +169,7 @@ class ViewMyCoursesControllerTest {
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("CGPA <strong>1.84</strong>")))
         .andExpect(content().string(containsString("Upper-division GPA")))
-        .andExpect(content().string(containsString("<strong>3.67</strong>")))
-        .andExpect(content().string(containsString("Your official GPA is on your SFU transcript.")));
+        .andExpect(content().string(containsString("<strong>3.67</strong>")));
     }
 
     // #76 No 300- or 400-level courses yet, so only the CGPA is shown

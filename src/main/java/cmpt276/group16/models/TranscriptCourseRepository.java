@@ -13,6 +13,8 @@ public interface TranscriptCourseRepository extends JpaRepository<TranscriptCour
     // Empty when the course belongs to another student, so changing the id in a request finds nothing
     Optional<TranscriptCourse> findByIdAndStudent(Long id, StudentProfile student);
 
+    boolean existsByStudent(StudentProfile student);
+
     long countByStudentAndSource(StudentProfile student, TranscriptCourse.Source source);
 
     long deleteByStudentAndSource(StudentProfile student, TranscriptCourse.Source source);
