@@ -142,6 +142,26 @@ class NextSemesterSchedulePrerequisitesTest {
         assertThat(page()).contains("<span class=\"plan-course-flag\">Needs CMPT 225 with C- or better.</span>");
     }
 
+    // The flags start closed in a dropdown, so a long one doesn't crowd the course list
+    @Test
+    void missingPrerequisitesAreInAClosedDropdown() throws Exception {
+        schedule(cmpt276);
+
+        assertThat(page()).contains("<details class=\"schedule-prerequisites\">")
+                .contains("<summary class=\"prerequisites-missing\">Missing prerequisites</summary>")
+                .doesNotContain("Prerequisites to confirm");
+    }
+
+    // Nothing missing, only something to check, so the label isn't red
+    @Test
+    void dropdownWithOnlyNotesToConfirmSaysSo() throws Exception {
+        record("2026 Fall", "225", null);
+        schedule(cmpt276);
+
+        assertThat(page()).contains("<summary class=\"muted\">Prerequisites to confirm</summary>")
+                .doesNotContain("Missing prerequisites");
+    }
+
     @Test
     void metPrerequisiteShowsNothing() throws Exception {
         record("2025 Fall", "225", "B");

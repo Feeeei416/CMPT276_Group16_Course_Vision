@@ -416,6 +416,15 @@ a.btn {
     order: 1;
 }
 
+.schedule-prerequisites summary {
+    cursor: pointer;
+}
+
+/* The dropdown's label is red when a prerequisite is missing, like the flags inside it */
+.schedule-prerequisites .prerequisites-missing {
+    color: var(--color-error);
+}
+
 /* A text box or dropdowns and a button on one line, like Add course */
 .inline-form {
     display: flex;
@@ -656,6 +665,20 @@ button.link {
 
 .gpa-summary strong {
     font-size: 1.15rem;
+}
+
+/* My schedule: the course list on the left, the week on the right.
+   minmax(0, 1fr) lets the week shrink to fit, where plain 1fr would stretch to the timetable's widest content */
+.schedule-layout {
+  display: grid;
+  grid-template-columns: 18rem minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+/* Narrow screens stack them again */
+@media (max-width: 800px) {
+  .schedule-layout { grid-template-columns: 1fr; }
 }
 
 /* Weekly timetable on My schedule (next semester) */
