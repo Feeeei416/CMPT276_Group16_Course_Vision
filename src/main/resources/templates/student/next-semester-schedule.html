@@ -152,13 +152,17 @@
                 >D101</span>
               <span th:if="${c.primarySection.meetings.isEmpty()}" class="muted">Times not confirmed</span>
               <!-- #74: prerequisites this course is missing, in red like My plan, then anything to confirm.
-                   main.css puts them on their own line under the course -->
-              <span class="schedule-prerequisites" th:if="${prerequisites[c.id] != null}">
-                <span class="plan-course-flag" th:each="sentence : ${prerequisites[c.id].missing()}"
+                   They start closed in a dropdown, so a long one doesn't crowd the list. Its label is red when
+                   something is missing. main.css puts the dropdown on its own line under the course -->
+              <details class="schedule-prerequisites" th:if="${prerequisites[c.id] != null}"
+                       th:with="p=${prerequisites[c.id]}">
+                <summary class="prerequisites-missing" th:unless="${p.missing().isEmpty()}">Missing prerequisites</summary>
+                <summary class="muted" th:if="${p.missing().isEmpty()}">Prerequisites to confirm</summary>
+                <span class="plan-course-flag" th:each="sentence : ${p.missing()}"
                       th:text="${sentence}">Needs CMPT 225 with C- or better.</span>
-                <span class="plan-course-note muted" th:each="note : ${prerequisites[c.id].toConfirm()}"
+                <span class="plan-course-note muted" th:each="note : ${p.toConfirm()}"
                       th:text="${note}">CMPT 225 is still in progress.</span>
-              </span>
+              </details>
               <form
                 method="post"
                 th:action="@{/student/schedule/next-semester/courses/{id}/remove(id=${c.id})}"

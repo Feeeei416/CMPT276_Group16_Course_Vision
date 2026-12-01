@@ -416,6 +416,15 @@ a.btn {
     order: 1;
 }
 
+.schedule-prerequisites summary {
+    cursor: pointer;
+}
+
+/* The dropdown's label is red when a prerequisite is missing, like the flags inside it */
+.schedule-prerequisites .prerequisites-missing {
+    color: var(--color-error);
+}
+
 /* A text box or dropdowns and a button on one line, like Add course */
 .inline-form {
     display: flex;
