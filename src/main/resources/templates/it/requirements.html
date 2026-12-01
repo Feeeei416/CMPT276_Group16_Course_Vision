@@ -16,7 +16,7 @@
 
       <p th:if="${sets.isEmpty()}" class="muted">No requirement sets yet.</p>
 
-      <form method="get" class="inline-form" th:action="@{/it/requirements}" th:unless="${sets.isEmpty()}">
+      <form method="get" class="inline-form set-picker" th:action="@{/it/requirements}" th:unless="${sets.isEmpty()}">
         <select name="set" class="input" aria-label="Program and entry year">
           <option
             th:each="s : ${sets}"
@@ -49,19 +49,44 @@
             <button type="submit" class="btn btn-secondary">Copy this set</button>
           </form>
           <p th:if="${rows.isEmpty()}" class="muted">No requirements yet.</p>
-          <ol class="requirement-list">
-            <li th:each="row : ${rows}" class="requirement-row">
-              <pre class="requirement-json" th:text="${row.json()}">{ "category": "Lower division", ... }</pre>
-              <div class="row-actions">
-                <a th:href="@{/it/requirements/{id}/edit(id=${row.requirement().id})}" class="link">Edit</a>
-                <form method="post" th:action="@{/it/requirements/{id}/remove(id=${row.requirement().id})}"
-                      th:data-confirm="|Remove this requirement from ${chosen.showName}?|"
-                      onsubmit="return confirm(this.dataset.confirm)">
-                  <button type="submit" class="link">Remove</button>
-                </form>
-              </div>
-            </li>
-          </ol>
+          <!-- Each category gets a table of its rules in plain words (RequirementSummary). The exact JSON, which
+               the Edit page takes, is one click away under each rule -->
+          <section class="requirement-category" th:each="entry : ${byCategory}">
+            <h3 th:text="|${entry.key} (${entry.value.size()})|">Required courses (12)</h3>
+            <div class="table-scroll">
+              <table class="course-table requirement-table">
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th>Requirement</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr th:each="row : ${entry.value}">
+                    <td><span class="badge badge-muted" th:text="${row.kind()}">Choose</span></td>
+                    <td class="requirement-text">
+                      <strong th:if="${row.requirement().title}" th:text="${row.requirement().title}">Breadth</strong>
+                      <div th:text="${row.summary()}">Take 1 of MATH 150, MATH 151 or MATH 154</div>
+                      <div class="muted field-hint" th:each="note : ${row.notes()}" th:text="${note}">C- or better</div>
+                      <details class="requirement-json-toggle">
+                        <summary class="muted">JSON</summary>
+                        <pre class="requirement-json" th:text="${row.json()}">{ "category": "Lower division", ... }</pre>
+                      </details>
+                    </td>
+                    <td class="row-actions">
+                      <a th:href="@{/it/requirements/{id}/edit(id=${row.requirement().id})}" class="link">Edit</a>
+                      <form method="post" th:action="@{/it/requirements/{id}/remove(id=${row.requirement().id})}"
+                            th:data-confirm="|Remove this requirement from ${chosen.showName}?|"
+                            onsubmit="return confirm(this.dataset.confirm)">
+                        <button type="submit" class="link">Remove</button>
+                      </form>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
         </section>
       </th:block>
 
