@@ -54,7 +54,7 @@ import cmpt276.group16.models.*;
 @Transactional 
 class CourseRefreshControllerTest {
 
-    // November 2026, so the terms offered are 2026 Fall, 2027 Spring and 2027 Summer
+    // November 2026, so the terms offered are 2026 Summer, 2026 Fall, 2027 Spring and 2027 Summer
     @TestConfiguration
     static class FixedClock {
         @Bean
@@ -92,13 +92,14 @@ class CourseRefreshControllerTest {
     }
 
     // -- The page --
- 
-    // The dropdown offers this term and the next two, with next semester picked
+
+    // The dropdown offers last term, this term and the next two, with next semester picked
     @Test
     void itManagerSeesTheTermsWithNextSemesterPicked() throws Exception {
         mockMvc.perform(get("/it/course-refresh").session(sessionFor(Role.IT_MANAGER)))
                .andExpect(status().isOk())
                .andExpect(view().name("it/course-refresh"))
+               .andExpect(content().string(containsString("2026 Summer")))
                .andExpect(content().string(containsString("2026 Fall")))
                .andExpect(model().attribute("selectedTerm", "2027-SPRING"))
                .andExpect(content().string(containsString("2027 Summer")))
@@ -183,6 +184,17 @@ class CourseRefreshControllerTest {
                .andExpect(flash().attribute("message", "Refreshed 2027 Spring: 52 courses and 310 sections."));
         verify(importService).importTerm(2027, Season.SPRING);
     }
+
+    // Last term can be refreshed too, so courses that only ran then get saved
+    @Test
+    void lastTermCanBeRefreshed() throws Exception {
+        when(importService.importTerm(2026, Season.SUMMER)).thenReturn(run());
+
+        mockMvc.perform(post("/it/course-refresh/refresh").param("term", "2026-SUMMER")
+                       .session(sessionFor(Role.IT_MANAGER)))
+               .andExpect(redirectedUrl("/it/course-refresh"));
+        verify(importService).importTerm(2026, Season.SUMMER);
+    }
  
     // When SFU can't be reached the page says so, and the import has already kept the old data
     @Test
@@ -219,7 +231,7 @@ class CourseRefreshControllerTest {
     @Test
     void termNotInTheListIsTurnedDown() throws Exception {
         MockHttpSession session = sessionFor(Role.IT_MANAGER);
-        for (String term : List.of("2030-FALL", "", "2027-WINTER")) {
+        for (String term : List.of("2030-FALL", "", "2027-WINTER", "2026-SPRING")) {
             mockMvc.perform(post("/it/course-refresh/refresh").param("term", term).session(session))
                    .andExpect(redirectedUrl("/it/course-refresh"))
                    .andExpect(flash().attribute("error", "Choose a term from the list."));
@@ -259,16 +271,17 @@ class CourseRefreshControllerTest {
     // -- Which terms are offered --
  
     @Test
-    void termsAreThisTermAndTheNextTwo() {
+    void termsAreLastTermThisTermAndTheNextTwo() {
         assertThat(CourseRefreshController.termOptions(LocalDate.of(2026, 11, 15))).containsExactly(
-                new TermOption(2026, Season.FALL), new TermOption(2027, Season.SPRING),
-                new TermOption(2027, Season.SUMMER));
+                new TermOption(2026, Season.SUMMER), new TermOption(2026, Season.FALL),
+                new TermOption(2027, Season.SPRING), new TermOption(2027, Season.SUMMER));
+        // Last term goes back across the year
         assertThat(CourseRefreshController.termOptions(LocalDate.of(2027, 1, 5))).containsExactly(
-                new TermOption(2027, Season.SPRING), new TermOption(2027, Season.SUMMER),
-                new TermOption(2027, Season.FALL));
+                new TermOption(2026, Season.FALL), new TermOption(2027, Season.SPRING),
+                new TermOption(2027, Season.SUMMER), new TermOption(2027, Season.FALL));
         assertThat(CourseRefreshController.termOptions(LocalDate.of(2027, 8, 31))).containsExactly(
-                new TermOption(2027, Season.SUMMER), new TermOption(2027, Season.FALL),
-                new TermOption(2028, Season.SPRING));
+                new TermOption(2027, Season.SPRING), new TermOption(2027, Season.SUMMER),
+                new TermOption(2027, Season.FALL), new TermOption(2028, Season.SPRING));
     }
 
     // -- Past terms --
