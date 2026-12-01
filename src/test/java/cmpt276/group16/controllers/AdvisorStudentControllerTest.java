@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -26,6 +27,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import cmpt276.group16.graduation.GraduationReport;
+import cmpt276.group16.graduation.GraduationReport.Category;
+import cmpt276.group16.graduation.GraduationReport.Result;
+import cmpt276.group16.graduation.GraduationReport.Status;
+import cmpt276.group16.graduation.GraduationReport.Units;
+import cmpt276.group16.graduation.GraduationReportService;
+import cmpt276.group16.graduation.StudentCourse;
+import cmpt276.group16.graduation.StudentCourse.State;
 import cmpt276.group16.models.AdvisorAssignmentRepository;
 import cmpt276.group16.models.Course;
 import cmpt276.group16.models.Plan;
@@ -86,6 +95,10 @@ class AdvisorStudentControllerTest {
     @MockitoBean
     private AdvisorCommentService commentService;
 
+    // Returns no report unless a test says otherwise, like a program with no requirements yet
+    @MockitoBean
+    private GraduationReportService reportService;
+
     // AuthInterceptor loads the signed-in user by id on each request
     @MockitoBean
     private UserRepository userRepository;
@@ -143,7 +156,8 @@ class AdvisorStudentControllerTest {
                .andExpect(content().string(containsString("3 units earned")));
     }
 
-    // Eligible courses for next semester, and what's missing for the others
+    // Eligible courses for next semester, and what's missing for the others.
+    // The notes are written to the student, so here they say "they" (#100)
     @Test
     void showsEligibleCourses() throws Exception {
         when(eligibilityService.forNextSemester(priya)).thenReturn(new Eligibility("2027 Spring", true,
@@ -157,7 +171,8 @@ class AdvisorStudentControllerTest {
                .andExpect(content().string(containsString("Can take (1)")))
                .andExpect(content().string(containsString("Introduction to Software Engineering")))
                .andExpect(content().string(containsString("Not yet (1)")))
-               .andExpect(content().string(containsString("Needs CMPT 225 with C- or better, you have D.")));
+               .andExpect(content().string(containsString("Needs CMPT 225 with C- or better, they have D.")))
+               .andExpect(content().string(not(containsString("you have"))));
     }
 
     // One course the app couldn't read says "course has", more than one says "courses have"
@@ -331,5 +346,69 @@ class AdvisorStudentControllerTest {
         mockMvc.perform(get("/advisor/students/5"))
                .andExpect(status().is3xxRedirection())
                .andExpect(redirectedUrl("/login"));
+    }
+
+    // ---- #100 ----
+
+    // The plan's notes are about the student too
+    @Test
+    void planNotesSayThey() throws Exception {
+        PlanTerm fall = new PlanTerm(new Plan(priya, "My plan", true), new Term(2027, Season.FALL));
+        PlannedCourse cmpt300 = new PlannedCourse(fall, course("CMPT", "300", "Operating Systems I"));
+        ReflectionTestUtils.setField(cmpt300, "id", 7L);
+        List<TermPlan> termPlans = List.of(new TermPlan(fall, List.of(cmpt300)));
+        when(planService.termPlans(priya)).thenReturn(termPlans);
+        when(planPrerequisites.missingFor(priya, termPlans))
+                .thenReturn(Map.of(7L, List.of("Needs CMPT 225 with C- or better, you have D.")));
+
+        mockMvc.perform(get("/advisor/students/5").sessionAttr(SessionUser.SESSION_USER_ID, advisor.getId()))
+               .andExpect(status().isOk())
+               .andExpect(content().string(containsString("Needs CMPT 225 with C- or better, they have D.")));
+    }
+
+    // A planned course whose prerequisites couldn't be read says to check the Calendar, like My plan
+    @Test
+    void plannedCourseThatCouldntBeCheckedSaysToCheckTheCalendar() throws Exception {
+        Course cmpt300 = new Course("CMPT", "300", "Operating Systems I", new BigDecimal("3"), null,
+                "CMPT 225 and MACM 101, both with a grade of C- or better.", null);
+        cmpt300.setParseStatus(Course.ParseStatus.FAILED);
+        PlanTerm fall = new PlanTerm(new Plan(priya, "My plan", true), new Term(2027, Season.FALL));
+        PlannedCourse planned = new PlannedCourse(fall, cmpt300);
+        ReflectionTestUtils.setField(planned, "id", 7L);
+        when(planService.termPlans(priya)).thenReturn(List.of(new TermPlan(fall, List.of(planned))));
+
+        mockMvc.perform(get("/advisor/students/5").sessionAttr(SessionUser.SESSION_USER_ID, advisor.getId()))
+               .andExpect(status().isOk())
+               .andExpect(content().string(containsString("Check this course's prerequisites in the Calendar.")));
+    }
+
+    // The student's Graduation Report: units, then each heading with its requirements and statuses
+    @Test
+    void showsTheGraduationReport() throws Exception {
+        StudentCourse cmpt225 = new StudentCourse("CMPT", "225", new BigDecimal("3"), State.COMPLETED, "A", Set.of());
+        Result done = new Result(null, "CMPT 225", Status.COMPLETED, null, null, null, List.of(cmpt225));
+        Result remaining = new Result(null, "CMPT 307", Status.REMAINING, null, null, null, List.of());
+        when(reportService.forStudent(priya)).thenReturn(Optional.of(new GraduationReport(null,
+                List.of(new Category("Lower division", List.of(done)), new Category("Breadth", List.of(remaining))),
+                new Units(new BigDecimal("3"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("120")))));
+
+        mockMvc.perform(get("/advisor/students/5").sessionAttr(SessionUser.SESSION_USER_ID, advisor.getId()))
+               .andExpect(status().isOk())
+               .andExpect(content().string(containsString("Graduation Report")))
+               .andExpect(content().string(containsString("3 completed")))
+               .andExpect(content().string(containsString("117 still needed.")))
+               .andExpect(content().string(containsString("Lower division")))
+               .andExpect(content().string(containsString("Counted: CMPT 225 (A)")))
+               .andExpect(content().string(containsString("Breadth")))
+               .andExpect(content().string(containsString("Remaining")));
+    }
+
+    // No requirements saved for their program and entry year yet
+    @Test
+    void graduationReportWithNoRequirementsSaysSo() throws Exception {
+        mockMvc.perform(get("/advisor/students/5").sessionAttr(SessionUser.SESSION_USER_ID, advisor.getId()))
+               .andExpect(status().isOk())
+               .andExpect(content().string(containsString(
+                       "There are no graduation requirements for Computing Science, entry 2024 yet.")));
     }
 }

@@ -2,6 +2,7 @@ package cmpt276.group16.graduation;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -30,6 +31,7 @@ import cmpt276.group16.models.TranscriptCourseRepository;
 import cmpt276.group16.services.NextSemesterScheduleService;
 import cmpt276.group16.services.PlanService;
 import cmpt276.group16.services.PlanService.TermPlan;
+import cmpt276.group16.services.UnitTotals;
 import cmpt276.group16.transcript.Terms;
 
 // Builds a student's Graduation Report (#69): loads their requirements, course record, main plan and
@@ -65,8 +67,9 @@ public class GraduationReportService {
     }
 
     // Every course that can count, once each:
-    //  - from the record: the latest attempt that earned credit, or else the attempt in progress.
-    //    A course only failed or withdrawn from doesn't count, unless it's planned again.
+    //  - from the record: the attempt with the best grade that earned credit (the most recent on a tie),
+    //    or else the attempt in progress. A course only failed or withdrawn from doesn't count,
+    //    unless it's planned again.
     //  - from the main plan and next semester's schedule: courses not already completed or in progress
     List<StudentCourse> coursesOf(StudentProfile student) {
         // The SFU course behind each code, for its WQB designations
@@ -75,7 +78,7 @@ public class GraduationReportService {
         Set<String> taken = new HashSet<>();
 
         for (List<TranscriptCourse> attempts : attemptsByCode(transcriptCourseRepository.findByStudentOrderByIdAsc(student))) {
-            Optional<TranscriptCourse> counted = latest(attempts.stream()
+            Optional<TranscriptCourse> counted = best(attempts.stream()
                     .filter(course -> Grades.earnsCredit(course.getGrade())).toList());
             State state = State.COMPLETED;
             if (counted.isEmpty()) {
@@ -178,12 +181,30 @@ public class GraduationReportService {
             if (normalize(course.getNumber()).contains("XX")) {
                 groups.add(List.of(course));
             } else {
-                String code = normalize(course.getSubject()) + " " + normalize(course.getNumber());
+                String code = UnitTotals.code(course);
                 byCode.computeIfAbsent(code, key -> new ArrayList<>()).add(course);
             }
         }
         groups.addAll(byCode.values());
         return groups;
+    }
+
+    // The attempt that counts for a repeated course, the way SFU and the GPA on My courses count it (#100):
+    // the higher grade, and the most recent of attempts with the same grade. So a B then a D counts the B.
+    // attempts: only ones that earned credit
+    static Optional<TranscriptCourse> best(List<TranscriptCourse> attempts) {
+        Comparator<TranscriptCourse> byGrade = Comparator.comparingDouble(course -> gradeRank(course.getGrade()));
+        return attempts.stream().max(byGrade.thenComparing(TranscriptCourse::getTerm, Terms.OLDEST_FIRST));
+    }
+
+    // Higher is better: A+ is highest. P, CR, CC, AE and transfer credit have no letter grade, but they meet any
+    // minimum grade (RequirementCheck.meetsMinimum), so they rank after C- and before D, which might not
+    private static double gradeRank(String grade) {
+        int index = Grades.LETTER.indexOf(grade);
+        if (index < 0) {
+            return Grades.LETTER.size() - Grades.LETTER.indexOf("D") + 0.5;
+        }
+        return Grades.LETTER.size() - index;
     }
 
     // The most recent attempt, by term

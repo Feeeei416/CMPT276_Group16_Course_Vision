@@ -592,4 +592,39 @@ class PrerequisiteCheckTest {
         assertThat(result.met()).isFalse();
         assertThat(result.missing()).containsExactly("Needs CMPT 225 with C- or better, you have F.");
     }
+
+    // #100: on the advisor overview, the notes are about the student, so "you" becomes "they"
+    @Test
+    void notesForAnAdvisorSayThey() {
+        assertThat(PrerequisiteCheck.forAdvisor("Needs CMPT 225 with C- or better, you have D."))
+                .isEqualTo("Needs CMPT 225 with C- or better, they have D.");
+        assertThat(PrerequisiteCheck.forAdvisor("Needs CMPT 225 with C- or better (you have D) or MACM 101."))
+                .isEqualTo("Needs CMPT 225 with C- or better (they have D) or MACM 101.");
+        assertThat(PrerequisiteCheck.forAdvisor("CMPT 225 is still in progress, and you need C- or better."))
+                .isEqualTo("CMPT 225 is still in progress, and they need C- or better.");
+        assertThat(PrerequisiteCheck.forAdvisor("Needs 60 units, which you'll have after your courses in progress."))
+                .isEqualTo("Needs 60 units, which they'll have after their courses in progress.");
+        assertThat(PrerequisiteCheck.forAdvisor(
+                "Needs 60 units, which you'll have after the courses planned before then."))
+                .isEqualTo("Needs 60 units, which they'll have after the courses planned before then.");
+        assertThat(PrerequisiteCheck.forAdvisor("Needs CMPT 225 before 2027 Fall."))
+                .isEqualTo("Needs CMPT 225 before 2027 Fall.");
+    }
+
+    // The real sentences, so a new "you" in PrerequisiteCheck doesn't slip past the advisor overview
+    @Test
+    void realNotesForAnAdvisorHaveNoYou() {
+        requires(null, "CMPT", "225", "C-");
+        PrerequisiteCheck.Result failed = PrerequisiteCheck.check(rules,
+                List.of(took("2025 Fall", "CMPT", "225", "D")));
+        PrerequisiteCheck.Result inProgress = PrerequisiteCheck.check(rules,
+                List.of(took("2026 Fall", "CMPT", "225", null)));
+
+        List<String> notes = new ArrayList<>(failed.missing());
+        notes.addAll(inProgress.toConfirm());
+        assertThat(notes).hasSize(2);
+        for (String note : notes) {
+            assertThat(PrerequisiteCheck.forAdvisor(note)).doesNotContain("you");
+        }
+    }
 }

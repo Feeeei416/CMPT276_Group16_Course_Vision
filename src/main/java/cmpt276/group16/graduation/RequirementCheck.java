@@ -378,9 +378,11 @@ public final class RequirementCheck {
         return codes.size() > MAX_OPTIONS_SHOWN ? null : String.join(", ", codes);
     }
 
-    // A range like "CMPT 400 and above": same subject, numbered minNumber or higher
+    // A range like "CMPT 400 and above": same subject, numbered minNumber or higher.
+    // Transfer credit like "CMPT 4XX" isn't one SFU course, so it's left for an advisor to place
     private static boolean inRange(GraduationRequirement requirement, StudentCourse course) {
-        if (requirement.getSubject() == null || !requirement.getSubject().equals(course.subject())) {
+        if (requirement.getSubject() == null || !requirement.getSubject().equals(course.subject())
+                || course.isUnassignedTransfer()) {
             return false;
         }
         int lowest = requirement.getMinNumber() == null ? 0 : requirement.getMinNumber();

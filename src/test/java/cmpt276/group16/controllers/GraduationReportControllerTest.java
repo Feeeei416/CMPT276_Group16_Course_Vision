@@ -1,6 +1,7 @@
 package cmpt276.group16.controllers;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,6 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 import org.springframework.transaction.annotation.Transactional;
 
+import cmpt276.group16.models.AdvisorComment;
+import cmpt276.group16.models.AdvisorCommentRepository;
 import cmpt276.group16.models.Course;
 import cmpt276.group16.models.CourseDesignation;
 import cmpt276.group16.models.CourseDesignationRepository;
@@ -79,6 +82,13 @@ class GraduationReportControllerTest {
     @Autowired
     private PlannedCourseRepository plannedCourseRepository;
 
+    @Autowired
+    private AdvisorCommentRepository commentRepository;
+
+    // Mid-morning in Vancouver, so the date shown doesn't depend on the time zone
+    private static final Instant NOV_20 = Instant.parse("2026-11-20T18:00:00Z");
+    private static final Instant NOV_25 = Instant.parse("2026-11-25T18:00:00Z");
+
     private MockHttpSession sessionFor(User user) {
         MockHttpSession session = new MockHttpSession();
         SessionUser.signIn(session, user);
@@ -111,6 +121,14 @@ class GraduationReportControllerTest {
         PlanTerm planTerm = planTermRepository.findByPlan(plan).stream().findFirst()
                 .orElseGet(() -> planTermRepository.save(new PlanTerm(plan, term)));
         plannedCourseRepository.save(new PlannedCourse(planTerm, course));
+    }
+
+    private User saveAdvisor(String email, String name) {
+        return userRepository.save(new User(email, "hash", name, Role.ADVISOR));
+    }
+
+    private void comment(StudentProfile student, User advisor, String body, Instant at) {
+        commentRepository.save(new AdvisorComment(student, advisor, body, at));
     }
 
     private String page(StudentProfile student) throws Exception {
@@ -191,6 +209,18 @@ class GraduationReportControllerTest {
         assertThat(page(student)).contains("CMPT 225 (B)").contains("3 completed");
     }
 
+    // #100: a repeat counts the higher grade, the way SFU and My courses do, so a B then a D still counts the B
+    @Test
+    void repeatedCourseCountsTheHigherGrade() throws Exception {
+        StudentProfile student = saveStudent("report.repeat@example.com", Program.COMPUTING_SCIENCE);
+        record(student,
+                took("2024 Fall", "CMPT", "225", "B"),
+                took("2025 Spring", "CMPT", "225", "D"));
+
+        assertThat(page(student)).contains("CMPT 225 (B)").doesNotContain("CMPT 225 (D)")
+                .contains("3 completed");
+    }
+
     @Test
     void writingCountsCoursesNumberedWithAW() throws Exception {
         StudentProfile student = saveStudent("report.writing@example.com", Program.COMPUTING_SCIENCE);
@@ -229,5 +259,51 @@ class GraduationReportControllerTest {
         record(marcus, took("2024 Fall", "CMPT", "225", "A"));
 
         assertThat(page(priya)).doesNotContain("CMPT 225 (A)");
+    }
+
+    // Two topics of ENSC 461 are two different courses, so both count: 3 + 3 = 6 units
+    @Test
+    void differentTopicsOfASpecialTopicsCourseBothCount() throws Exception {
+        StudentProfile student = saveStudent("report.topics@example.com", Program.COMPUTING_SCIENCE);
+        record(student,
+                took("2025 Fall", "ENSC", "461", "B").withTopic("ST-Robotics"),
+                took("2026 Spring", "ENSC", "461", "A").withTopic("ST-Machine Vision"));
+
+        assertThat(page(student)).contains("6 of 120 units");
+        }
+    // #72: each comment shows its advisor and date, newest first. None of them is the student's, so no Delete
+    @Test
+    void showsTheAdvisorsCommentsNewestFirst() throws Exception {
+        StudentProfile student = saveStudent("report.comments@example.com", Program.COMPUTING_SCIENCE);
+        comment(student, saveAdvisor("report.sam@example.com", "Sam"), "Bring your transcript next time.", NOV_20);
+        comment(student, saveAdvisor("report.alex@example.com", "Alex"), "Take CMPT 225 in Spring.", NOV_25);
+
+        String html = page(student);
+
+        assertThat(html)
+                .contains("Alex", "Nov 25, 2026", "Take CMPT 225 in Spring.")
+                .contains("Sam", "Nov 20, 2026", "Bring your transcript next time.")
+                .doesNotContain("No comments from your advisor yet.")
+                .doesNotContain("/delete");
+        assertThat(html.indexOf("Take CMPT 225 in Spring.")).isLessThan(html.indexOf("Bring your transcript"));
+    }
+
+    @Test
+    void noCommentsSaysSo() throws Exception {
+        String html = page(saveStudent("report.nocomments@example.com", Program.COMPUTING_SCIENCE));
+
+        assertThat(html).contains("Advisor comments", "No comments from your advisor yet.");
+    }
+
+    @Test
+    void studentOnlySeesCommentsOnTheirOwnReport() throws Exception {
+        StudentProfile priya = saveStudent("report.priya.comments@example.com", Program.COMPUTING_SCIENCE);
+        StudentProfile marcus = saveStudent("report.marcus.comments@example.com", Program.COMPUTING_SCIENCE);
+        comment(marcus, saveAdvisor("report.marcus.advisor@example.com", "Alex"), "Take CMPT 225 in Spring.",
+                NOV_25);
+
+        assertThat(page(priya)).doesNotContain("Take CMPT 225 in Spring.")
+                .contains("No comments from your advisor yet.");
+
     }
 }

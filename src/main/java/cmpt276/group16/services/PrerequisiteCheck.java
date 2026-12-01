@@ -27,7 +27,21 @@ public final class PrerequisiteCheck {
     public record Result(boolean met, List<String> missing, List<String> toConfirm) {
     }
 
+    // For a course whose prerequisites couldn't be read, on My plan and My schedule (#100). Without it the course
+    // would show nothing, which looks the same as having everything it needs
+    public static final String CHECK_IN_CALENDAR = "Check this course's prerequisites in the Calendar.";
+
     private PrerequisiteCheck() {
+    }
+
+    // The same note for an advisor reading about their student (#100), since "you" reads as the advisor:
+    // "Needs CMPT 225 with C- or better, you have D." becomes "..., they have D."
+    public static String forAdvisor(String note) {
+        return note.replace("you'll have after your ", "they'll have after their ")
+                .replace("you'll have ", "they'll have ")
+                .replace("you have ", "they have ")
+                .replace("you need ", "they need ")
+                .replace("in your schedule", "in their schedule");
     }
 
     // rules: every node of one course's prerequisite tree, as returned by
