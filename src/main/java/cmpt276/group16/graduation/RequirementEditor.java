@@ -32,7 +32,9 @@ public class RequirementEditor {
     static final int LAST_ENTRY_YEAR = 2100;
 
     // One requirement on the page, with its JSON to show
-    public record Row(GraduationRequirement requirement, String json) {}
+    // One requirement on the page: in words for reading, and its JSON for anyone who wants the exact rule
+    public record Row(GraduationRequirement requirement, String json, String kind, String summary,
+                      List<String> notes) {}
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -71,8 +73,11 @@ public class RequirementEditor {
     @Transactional(readOnly = true)
     public List<Row> rows(RequirementSet set) {
         return requirementRepository.findByRequirementSetOrderByPositionAscIdAsc(set).stream()
-                .map(requirement -> new Row(requirement,
-                        toJson(requirement, courseRepository.findByRequirementOrderByIdAsc(requirement))))
+                .map(requirement -> {
+                    List<RequirementCourse> courses = courseRepository.findByRequirementOrderByIdAsc(requirement);
+                    return new Row(requirement, toJson(requirement, courses), RequirementSummary.kindName(requirement),
+                            RequirementSummary.describe(requirement, courses), RequirementSummary.notes(requirement));
+                })
                 .toList();
     }
 

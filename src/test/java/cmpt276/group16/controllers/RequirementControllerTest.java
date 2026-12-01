@@ -101,6 +101,18 @@ class RequirementControllerTest {
                .andExpect(content().string(containsString("Remove this requirement from Computing Science, entry 2099?")));
     }
 
+    // The rules read as sentences under their category, with the JSON one click away for the Edit page
+    @Test
+    void showsEachRequirementInWordsUnderItsCategory() throws Exception {
+        editor.add(set.getId(), """
+                {"category": "Required courses", "kind": "CHOOSE", "count": 1, "courses": ["MATH 150", "MATH 151"]}""");
+
+        mockMvc.perform(get(listUrl()).session(itManager()))
+               .andExpect(content().string(containsString("Required courses (1)")))
+               .andExpect(content().string(containsString("Take 1 of MATH 150 or MATH 151")))
+               .andExpect(content().string(containsString("<summary class=\"muted\">JSON</summary>")));
+    }
+
     // With no set chosen, the first one is shown instead of an empty page
     @Test
     void showsTheFirstSetWhenNoneIsChosen() throws Exception {

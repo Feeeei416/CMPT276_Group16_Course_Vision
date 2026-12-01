@@ -738,24 +738,49 @@ button.link {
     }
 }
 
-/* Graduation requirements: each requirement shown as the JSON it's edited as */
-.requirement-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
+/* Graduation requirements: a table per category, each rule in words with its JSON behind a toggle */
+.requirement-category {
+    margin-top: var(--space-lg);
 }
 
-.requirement-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: var(--space-md);
-    padding: var(--space-sm) 0;
-    border-bottom: 1px solid var(--color-border);
+.requirement-category h3 {
+    margin-bottom: var(--space-sm);
+}
+
+.requirement-table {
+    table-layout: fixed;
+    min-width: 560px;
+}
+
+.requirement-table th:nth-child(1) { width: 130px; }
+.requirement-table th:nth-child(3) { width: 150px; }
+
+.requirement-table td {
+    vertical-align: top;
+}
+
+.requirement-table td.requirement-text {
+    white-space: normal;
+}
+
+.requirement-table .badge {
+    margin-left: 0;
+}
+
+.requirement-json-toggle {
+    margin-top: 4px;
+}
+
+.requirement-json-toggle summary {
+    cursor: pointer;
+    font-size: 0.85rem;
 }
 
 .requirement-json {
-    margin: 0;
+    margin: var(--space-sm) 0 0;
+    padding: var(--space-sm);
+    background-color: var(--color-bg);
+    border-radius: var(--radius);
     font-size: 0.85rem;
     white-space: pre-wrap;
     overflow-x: auto;
@@ -792,5 +817,12 @@ button.link {
 
 /* Copy this set, between Add a requirement and the requirements */
 .copy-form {
+    max-width: 520px;
     margin-bottom: var(--space-lg);
+}
+
+/* The program and year picker at the top, kept to the width of its longest name */
+.set-picker {
+    max-width: 520px;
+    margin-bottom: var(--space-md);
 }
