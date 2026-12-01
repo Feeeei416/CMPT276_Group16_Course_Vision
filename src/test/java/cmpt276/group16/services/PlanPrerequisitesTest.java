@@ -10,6 +10,7 @@ import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -275,5 +276,27 @@ class PlanPrerequisitesTest {
         plan("2027 Fall", "CMPT 276");
 
         assertThat(flags()).containsOnlyKeys("CMPT 276");
+    }
+
+    // #100: CMPT 300's prerequisites couldn't be read, so it isn't flagged. uncheckedFor names it instead,
+    // and My plan says to check the Calendar
+    @Test
+    void courseWhosePrerequisitesCouldntBeReadIsLeftToTheCalendar() {
+        Course cmpt300 = new Course("CMPT", "300", "Operating Systems I", new BigDecimal("3.00"), null,
+                "CMPT 225 and MACM 101, both with a grade of C- or better.", null);
+        cmpt300.setParseStatus(Course.ParseStatus.FAILED);
+        courseRepository.saveAndFlush(cmpt300);
+        planService.addTerm(priya, 2027, "FALL");
+        plan("2027 Fall", "CMPT 300");
+        plan("2027 Fall", "CMPT 276");
+
+        assertThat(flags()).containsOnlyKeys("CMPT 276");
+        List<PlanService.TermPlan> termPlans = planService.termPlans(priya);
+        Set<Long> unchecked = PlanPrerequisites.uncheckedFor(termPlans);
+        assertThat(termPlans.stream()
+                .flatMap(termPlan -> termPlan.courses().stream())
+                .filter(course -> unchecked.contains(course.getId()))
+                .map(PlannedCourse::getCode)
+                .toList()).containsExactly("CMPT 300");
     }
 }

@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +47,10 @@ public class PlanPrerequisites {
             // A course can be added by hand for a later term than this one, and it doesn't count until then
             List<TranscriptCourse> recordBefore = PrerequisiteCheck.takenBefore(record, termPlan.term().getName());
             for (PlannedCourse planned : termPlan.courses()) {
+                // Nothing to check it against; uncheckedFor says to check the Calendar instead
+                if (!EligibilityService.canBeChecked(planned.getCourse())) {
+                    continue;
+                }
                 List<RequisiteRule> rules = requisiteRuleRepository.findByCourseIdAndRuleKindOrderByIdAsc(
                         planned.getCourse().getId(), RuleKind.PREREQUISITE);
                 // The course itself is left out, so it can't count towards its own prerequisites
@@ -58,5 +64,15 @@ public class PlanPrerequisites {
             earlier.addAll(termPlan.courses());
         }
         return missing;
+    }
+
+    // The planned courses whose prerequisites couldn't be read, by PlannedCourse id (#100).
+    // My plan says to check the Calendar for these, so they don't look like their prerequisites are met
+    public static Set<Long> uncheckedFor(List<TermPlan> termPlans) {
+        return termPlans.stream()
+                .flatMap(termPlan -> termPlan.courses().stream())
+                .filter(planned -> !EligibilityService.canBeChecked(planned.getCourse()))
+                .map(PlannedCourse::getId)
+                .collect(Collectors.toSet());
     }
 }

@@ -209,6 +209,18 @@ class GraduationReportControllerTest {
         assertThat(page(student)).contains("CMPT 225 (B)").contains("3 completed");
     }
 
+    // #100: a repeat counts the higher grade, the way SFU and My courses do, so a B then a D still counts the B
+    @Test
+    void repeatedCourseCountsTheHigherGrade() throws Exception {
+        StudentProfile student = saveStudent("report.repeat@example.com", Program.COMPUTING_SCIENCE);
+        record(student,
+                took("2024 Fall", "CMPT", "225", "B"),
+                took("2025 Spring", "CMPT", "225", "D"));
+
+        assertThat(page(student)).contains("CMPT 225 (B)").doesNotContain("CMPT 225 (D)")
+                .contains("3 completed");
+    }
+
     @Test
     void writingCountsCoursesNumberedWithAW() throws Exception {
         StudentProfile student = saveStudent("report.writing@example.com", Program.COMPUTING_SCIENCE);

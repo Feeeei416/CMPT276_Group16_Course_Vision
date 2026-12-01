@@ -33,11 +33,16 @@ public record StudentCourse(String subject, String number, BigDecimal units, Sta
         return subject + " " + number;
     }
 
-    // 225 from "225", 105 from "105W". -1 for transfer credit like "1XX", which isn't one SFU course,
-    // so it never matches a range like "CMPT 400 and above"
+    // 225 from "225", 105 from "105W". Transfer credit like "3XX" isn't one SFU course, but its level is known,
+    // so it reads as 300 and counts toward upper-division units (#100). -1 when there's no number at all
     public int numberValue() {
-        String digits = number.replaceAll("[^0-9].*$", "");
-        return digits.isEmpty() || number.contains("X") ? -1 : Integer.parseInt(digits);
+        String digits = number.replace('X', '0').replaceAll("[^0-9].*$", "");
+        return digits.isEmpty() ? -1 : Integer.parseInt(digits);
+    }
+
+    // Transfer credit like "MATH 3XX", which isn't one SFU course
+    public boolean isUnassignedTransfer() {
+        return number.contains("X");
     }
 
     // Co-op work terms count only toward the co-op requirement, never toward units or electives

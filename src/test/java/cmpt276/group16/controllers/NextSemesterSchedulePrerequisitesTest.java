@@ -193,4 +193,27 @@ class NextSemesterSchedulePrerequisitesTest {
 
         assertThat(page()).contains("Needs CMPT 225 with C- or better.");
     }
+
+    // #100: the app couldn't read CMPT 300's prerequisites, so instead of nothing (which looks met),
+    // it says to check the Calendar
+    @Test
+    void courseWhosePrerequisitesCouldntBeReadSaysToCheckTheCalendar() throws Exception {
+        Course cmpt300 = new Course("CMPT", "300", "Operating Systems I", new BigDecimal("3"), null,
+                "CMPT 225 and MACM 101, both with a grade of C- or better.", null);
+        cmpt300.setParseStatus(Course.ParseStatus.FAILED);
+        schedule(courseRepository.save(cmpt300));
+
+        // th:text writes the apostrophe as &#39;
+        assertThat(page()).contains("Check this course&#39;s prerequisites in the Calendar.")
+                .doesNotContain("plan-course-flag");
+    }
+
+    // A course whose rules were read shows no Calendar note
+    @Test
+    void checkedCourseHasNoCalendarNote() throws Exception {
+        record("2025 Fall", "225", "B");
+        schedule(cmpt276);
+
+        assertThat(page()).doesNotContain("prerequisites in the Calendar");
+    }
 }

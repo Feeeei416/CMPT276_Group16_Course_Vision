@@ -37,7 +37,8 @@ public class SchedulePrerequisites {
     }
 
     // The prerequisite check for each course in the schedule, by ScheduledCourse id: what it's missing, and what to
-    // confirm. Courses with nothing to show aren't in the map. term is the schedule's term, like 2027 Spring
+    // confirm, or to check the Calendar when the prerequisites couldn't be read. Courses with nothing to show aren't
+    // in the map. term is the schedule's term, like 2027 Spring
     @Transactional(readOnly = true)
     public Map<Long, Result> resultsFor(StudentProfile student, List<ScheduledCourse> courses, Term term) {
         if (courses.isEmpty()) {
@@ -50,8 +51,15 @@ public class SchedulePrerequisites {
 
         Map<Long, Result> results = new HashMap<>();
         for (ScheduledCourse scheduled : courses) {
+            Course course = scheduled.getOffering().getCourse();
+            // The prerequisite text couldn't be read, so there's nothing to check it against
+            if (!EligibilityService.canBeChecked(course)) {
+                results.put(scheduled.getId(),
+                        new Result(true, List.of(), List.of(PrerequisiteCheck.CHECK_IN_CALENDAR)));
+                continue;
+            }
             List<RequisiteRule> rules = requisiteRuleRepository.findByCourseIdAndRuleKindOrderByIdAsc(
-                    scheduled.getOffering().getCourse().getId(), RuleKind.PREREQUISITE);
+                    course.getId(), RuleKind.PREREQUISITE);
             // The course itself is left out, so it can't count towards its own prerequisites
             List<Upcoming> sameSchedule = courses.stream()
                     .filter(other -> other != scheduled)

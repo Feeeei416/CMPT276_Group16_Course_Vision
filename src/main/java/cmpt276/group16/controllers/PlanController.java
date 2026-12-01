@@ -78,6 +78,8 @@ public class PlanController {
         model.addAttribute("termPlans", termPlans);
         // Worked out again on every visit, so adding or moving a missing course clears its flag
         model.addAttribute("missing", planPrerequisites.missingFor(owner.student(), termPlans));
+        // Courses whose prerequisites couldn't be read get a note to check the Calendar instead (#100)
+        model.addAttribute("unchecked", PlanPrerequisites.uncheckedFor(termPlans));
         model.addAttribute("nextSemester", planService.nextSemester());
         model.addAttribute("years", planService.plannableYears());
         model.addAttribute("seasons", Season.values());
