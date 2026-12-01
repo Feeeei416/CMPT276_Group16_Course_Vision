@@ -63,10 +63,13 @@ public class CourseRefreshController {
     /** GET /it/course-refresh : the refresh form and the log of past refreshes. */
     @GetMapping("/it/course-refresh")
     public String showCourseRefresh(Model model) {
-        List<TermOption> terms = termOptions(LocalDate.now(clock));
-        model.addAttribute("terms", terms);
+        LocalDate today = LocalDate.now(clock);
+        List<TermOption> terms = termOptions(today);
         // Next semester is the one students are registering for, so it is picked to start with
-        model.addAttribute("selectedTerm", terms.get(1).value());
+        YearAndSeason next = YearAndSeason.of(today).next(); 
+        String selectedTerm = new TermOption(next.year(), next.season()).value();
+        model.addAttribute("terms", terms);
+        model.addAttribute("selectedTerm", selectedTerm);
         model.addAttribute("running", importService.isRunning());
         model.addAttribute("autoRefresh", scheduler.description());
         model.addAttribute("log", importService.refreshLog().stream()
@@ -145,11 +148,13 @@ public class CourseRefreshController {
         return "redirect:/it/course-refresh";
     }
  
-    // This term and the next two, for example 2026 Fall, 2027 Spring and 2027 Summer in November 2026.
+    // Last term, this term and the next two, for example 2026 Summer, 2026 Fall, 2027 Spring and 2027 Summer in
+    // November 2026. Last term is there so courses that ran then, but aren't listed for the coming terms yet,
+    // can be saved too
     static List<TermOption> termOptions(LocalDate today) {
         YearAndSeason thisTerm = YearAndSeason.of(today);
         List<TermOption> options = new ArrayList<>();
-        for (int i = 0; i < 3; i++) {
+        for (int i = -1; i < 3; i++) {
             YearAndSeason term = thisTerm.plus(i);
             options.add(new TermOption(term.year(), term.season()));
         }
