@@ -42,6 +42,21 @@ public class EligibilityService {
     // termKnown: false when there is no course data for that term yet, so every list is empty
     public record Eligibility(String term, boolean termKnown, List<CourseResult> eligible,
             List<CourseResult> notEligible, List<CourseResult> unchecked) {
+
+        // Every course on the page, across the three lists, so more about them can be looked up in one query
+        public List<Long> courseIds() {
+            List<Long> courseId = new ArrayList<>();
+            for (CourseResult result : eligible) {
+                courseId.add(result.course().getId());
+            }
+            for (CourseResult result : notEligible) {
+                courseId.add(result.course().getId());
+            }
+            for (CourseResult result : unchecked) {
+                courseId.add(result.course().getId());
+            }
+            return courseId;
+        }
     }
 
     private final TermRepository termRepository;
@@ -104,8 +119,9 @@ public class EligibilityService {
 
     // PARSED means the rules are saved (none saved means no prerequisites).
     // A course with no prerequisite text has nothing to check either.
-    // Otherwise the parser failed or hasn't run yet, so the student is shown the text instead
-    private static boolean canBeChecked(Course course) {
+    // Otherwise the parser failed or hasn't run yet, so the student is shown the text instead.
+    // My plan and My schedule use it too, to say when to check the Calendar (#100)
+    static boolean canBeChecked(Course course) {
         return course.getParseStatus() == Course.ParseStatus.PARSED
                 || course.getPrereqText() == null
                 || course.getPrereqText().isBlank();

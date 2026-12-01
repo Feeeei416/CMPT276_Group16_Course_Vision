@@ -199,7 +199,7 @@ class PrerequisiteCheckTest {
                 PrerequisiteCheck.takenBefore(record, "2027 Spring"));
 
         assertThat(result.met()).isFalse();
-        assertThat(result.missing()).containsExactly("Needs 6 units, you have 3.00.");
+        assertThat(result.missing()).containsExactly("Needs 6 units, you have 3.");
     }
 
     @Test
@@ -324,7 +324,7 @@ class PrerequisiteCheckTest {
                 took("2025 Fall", "MATH", "151", "F")));
 
         assertThat(result.met()).isFalse();
-        assertThat(result.missing()).containsExactly("Needs 60 units, you have 3.00.");
+        assertThat(result.missing()).containsExactly("Needs 60 units, you have 3.");
     }
 
     @Test
@@ -454,7 +454,7 @@ class PrerequisiteCheckTest {
                 List.of(planned(2027, Season.SUMMER, "CMPT", "426")), List.of());
 
         assertThat(result.met()).isFalse();
-        assertThat(result.missing()).containsExactly("Needs 6 units, you have 3.00.");
+        assertThat(result.missing()).containsExactly("Needs 6 units, you have 3.");
     }
 
     // Left out of units only: a work term still counts when a course prerequisite names it
@@ -492,6 +492,30 @@ class PrerequisiteCheckTest {
         assertThat(result.missing()).containsExactly("Needs CMPT 225 with C- or better.");
     }
 
+    // #74: on My schedule, the other courses in the same schedule count the same way, with their own wording
+    @Test
+    void concurrentPrerequisiteInTheSameScheduleCountsButIsFlagged() {
+        requires(null, "CMPT", "225", "C-").setConcurrentOk(true);
+
+        PrerequisiteCheck.Result result = PrerequisiteCheck.checkUpcoming(rules, List.of(), List.of(),
+                List.of(new PrerequisiteCheck.Upcoming("CMPT 225", new BigDecimal("3"), false, "in your schedule")));
+
+        assertThat(result.met()).isTrue();
+        assertThat(result.toConfirm())
+                .containsExactly("CMPT 225 is in your schedule too, and you need C- or better.");
+    }
+
+    @Test
+    void prerequisiteInTheSameScheduleDoesntCountUnlessConcurrent() {
+        requires(null, "CMPT", "225", "C-");
+
+        PrerequisiteCheck.Result result = PrerequisiteCheck.checkUpcoming(rules, List.of(), List.of(),
+                List.of(new PrerequisiteCheck.Upcoming("CMPT 225", new BigDecimal("3"), false, "in your schedule")));
+
+        assertThat(result.met()).isFalse();
+        assertThat(result.missing()).containsExactly("Needs CMPT 225 with C- or better.");
+    }
+
     // Units have no "concurrently", so courses in the same term don't count towards them
     @Test
     void unitRequirementDoesntCountTheSameTerm() {
@@ -502,5 +526,105 @@ class PrerequisiteCheckTest {
                 List.of(planned(2027, Season.FALL, "CMPT", "125")));
 
         assertThat(result.met()).isFalse();
+    }
+    // #63: a P earns credit but isn't a letter grade, so against a minimum it counts with a note to check,
+    // instead of reading as if the course was never taken
+    @Test
+    void passWithoutALetterGradeCountsButIsFlagged() {
+        requires(null, "CMPT", "225", "C-");
+
+        PrerequisiteCheck.Result result = PrerequisiteCheck.check(rules,
+                List.of(took("2025 Fall", "CMPT", "225", "P")));
+
+        assertThat(result.met()).isTrue();
+        assertThat(result.missing()).isEmpty();
+        assertThat(result.toConfirm())
+                .containsExactly("CMPT 225 has a grade of P, so check that it counts as C- or better.");
+    }
+
+    // The same for every grade that earns credit without a letter
+    @Test
+    void everyCreditGradeWithoutALetterIsFlaggedAgainstAMinimum() {
+        for (String grade : List.of("P", "CR", "CC", "AE")) {
+            rules.clear();
+            requires(null, "CMPT", "225", "C-");
+
+            PrerequisiteCheck.Result result = PrerequisiteCheck.check(rules,
+                    List.of(took("2025 Fall", "CMPT", "225", grade)));
+
+            assertThat(result.met()).as(grade).isTrue();
+            assertThat(result.toConfirm()).as(grade).hasSize(1);
+        }
+    }
+
+    // Without a minimum grade, a P is just a pass, so there's nothing to check
+    @Test
+    void passWithoutALetterGradeMeetsARuleWithNoMinimum() {
+        requires(null, "CMPT", "225", null);
+
+        PrerequisiteCheck.Result result = PrerequisiteCheck.check(rules,
+                List.of(took("2025 Fall", "CMPT", "225", "P")));
+
+        assertThat(result.met()).isTrue();
+        assertThat(result.toConfirm()).isEmpty();
+    }
+
+    // A letter grade that meets the minimum wins over a P from another attempt, so nothing is left to check
+    @Test
+    void letterGradeThatMeetsTheMinimumWinsOverAPass() {
+        requires(null, "CMPT", "225", "C-");
+
+        PrerequisiteCheck.Result result = PrerequisiteCheck.check(rules,
+                List.of(took("2024 Fall", "CMPT", "225", "P"), took("2025 Fall", "CMPT", "225", "B")));
+
+        assertThat(result.met()).isTrue();
+        assertThat(result.toConfirm()).isEmpty();
+    }
+
+    // Failing grades still don't count: an F with a minimum is still missing
+    @Test
+    void failingGradeIsStillMissingWithAMinimum() {
+        requires(null, "CMPT", "225", "C-");
+
+        PrerequisiteCheck.Result result = PrerequisiteCheck.check(rules,
+                List.of(took("2025 Fall", "CMPT", "225", "F")));
+
+        assertThat(result.met()).isFalse();
+        assertThat(result.missing()).containsExactly("Needs CMPT 225 with C- or better, you have F.");
+    }
+
+    // #100: on the advisor overview, the notes are about the student, so "you" becomes "they"
+    @Test
+    void notesForAnAdvisorSayThey() {
+        assertThat(PrerequisiteCheck.forAdvisor("Needs CMPT 225 with C- or better, you have D."))
+                .isEqualTo("Needs CMPT 225 with C- or better, they have D.");
+        assertThat(PrerequisiteCheck.forAdvisor("Needs CMPT 225 with C- or better (you have D) or MACM 101."))
+                .isEqualTo("Needs CMPT 225 with C- or better (they have D) or MACM 101.");
+        assertThat(PrerequisiteCheck.forAdvisor("CMPT 225 is still in progress, and you need C- or better."))
+                .isEqualTo("CMPT 225 is still in progress, and they need C- or better.");
+        assertThat(PrerequisiteCheck.forAdvisor("Needs 60 units, which you'll have after your courses in progress."))
+                .isEqualTo("Needs 60 units, which they'll have after their courses in progress.");
+        assertThat(PrerequisiteCheck.forAdvisor(
+                "Needs 60 units, which you'll have after the courses planned before then."))
+                .isEqualTo("Needs 60 units, which they'll have after the courses planned before then.");
+        assertThat(PrerequisiteCheck.forAdvisor("Needs CMPT 225 before 2027 Fall."))
+                .isEqualTo("Needs CMPT 225 before 2027 Fall.");
+    }
+
+    // The real sentences, so a new "you" in PrerequisiteCheck doesn't slip past the advisor overview
+    @Test
+    void realNotesForAnAdvisorHaveNoYou() {
+        requires(null, "CMPT", "225", "C-");
+        PrerequisiteCheck.Result failed = PrerequisiteCheck.check(rules,
+                List.of(took("2025 Fall", "CMPT", "225", "D")));
+        PrerequisiteCheck.Result inProgress = PrerequisiteCheck.check(rules,
+                List.of(took("2026 Fall", "CMPT", "225", null)));
+
+        List<String> notes = new ArrayList<>(failed.missing());
+        notes.addAll(inProgress.toConfirm());
+        assertThat(notes).hasSize(2);
+        for (String note : notes) {
+            assertThat(PrerequisiteCheck.forAdvisor(note)).doesNotContain("you");
+        }
     }
 }

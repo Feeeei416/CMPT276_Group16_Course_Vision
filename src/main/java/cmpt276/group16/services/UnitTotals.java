@@ -34,6 +34,7 @@ public final class UnitTotals {
     //  - otherwise, an attempt still in progress counts towards inProgress
     // A course already passed isn't counted again while it's being retaken, so nothing is counted twice.
     // Units come from the grade, not just the units column: a failed course still stores 3.00 there
+    // Special-topics courses with different topics are different courses (see code())
     public static Totals of(List<TranscriptCourse> courses) {
         BigDecimal earned = BigDecimal.ZERO;
         BigDecimal inProgress = BigDecimal.ZERO;
@@ -72,8 +73,12 @@ public final class UnitTotals {
         return groups;
     }
 
-    private static String code(TranscriptCourse course) {
-        return (course.getSubject() + " " + course.getNumber()).toUpperCase(Locale.ROOT);
+    public static String code(TranscriptCourse course) {
+        String code = (course.getSubject().trim() + " " + course.getNumber().trim()).toUpperCase(Locale.ROOT);
+        if (course.getTopic() == null) {
+            return code;
+        }
+        return code + " / " + course.getTopic().trim().toUpperCase(Locale.ROOT);
     }
 
     // Transfer credit that doesn't match one SFU course gets a number like "1XX" or "2XX"
