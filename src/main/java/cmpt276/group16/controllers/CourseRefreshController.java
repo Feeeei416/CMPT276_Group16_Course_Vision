@@ -19,8 +19,11 @@ import cmpt276.group16.courseimport.CourseRefreshScheduler;
 import cmpt276.group16.courseimport.SfuApiException;
 import cmpt276.group16.models.CourseRefresh;
 import cmpt276.group16.models.Season;
+import cmpt276.group16.models.YearAndSeason;
+import cmpt276.group16.services.PastOfferings;
 
-// The IT manager's course refresh page: refresh one term's courses from the SFU API and see the log of past refreshes.
+// The IT manager's course refresh page: refresh one term's courses from the SFU API, 
+// import past terms' course lists, and see the log of past refreshes.
 @Controller 
 public class CourseRefreshController {
 
@@ -31,7 +34,7 @@ public class CourseRefreshController {
         }
  
         public String name() {
-            return year + " " + season.getShowName();
+            return new YearAndSeason(year, season).name();
         }
     }
 
@@ -102,21 +105,53 @@ public class CourseRefreshController {
         }
         return "redirect:/it/course-refresh";
     }
+
+    /** POST /it/course-refresh/past-terms : records which courses ran in each of the last 6 terms. */
+    @PostMapping("/it/course-refresh/past-terms")
+    public String importPastTerms(RedirectAttributes redirectAttributes) {
+        List<String> imported = new ArrayList<>();
+        List<String> failed = new ArrayList<>();
+        boolean alreadyRunning = false;
+        for (YearAndSeason term : PastOfferings.recentTerms(LocalDate.now(clock))) {
+            try {
+                importService.importPastTerm(term.year(), term.season());
+                imported.add(term.name());
+            } catch (ImportAlreadyRunningException e) {
+                // Every term after this one would be turned down too, so stop and report what was done so far
+                alreadyRunning = true;
+                break;
+            } catch (RuntimeException e) {
+                // SfuApiException or a database error. The service has logged it, so the other terms go on
+                failed.add(term.name());
+            }
+        }
+        if (!imported.isEmpty()) {
+            redirectAttributes.addFlashAttribute("message", "Imported past terms: " + String.join(", ", imported) + ".");
+        }
+        
+        // Both problems can happen in one run, and the page shows one error, so they're joined
+        List<String> errors = new ArrayList<>();
+        if (!failed.isEmpty()) {
+            errors.add("Couldn't import " + String.join(", ", failed) + ". The log below says why.");
+        }
+        if (alreadyRunning) {
+            boolean triedSome = !imported.isEmpty() || !failed.isEmpty();
+            errors.add("A refresh is already running, so " + (triedSome ? "the rest weren't" : "past terms weren't")
+                    + " imported. Wait for it to finish, then try again.");
+        }
+        if (!errors.isEmpty()) {
+            redirectAttributes.addFlashAttribute("error", String.join(" ", errors));
+        }
+        return "redirect:/it/course-refresh";
+    }
  
     // This term and the next two, for example 2026 Fall, 2027 Spring and 2027 Summer in November 2026.
-    // Spring is January to April, Summer is May to August, and Fall is September to December
     static List<TermOption> termOptions(LocalDate today) {
-        Season[] seasons = Season.values();
-        int year = today.getYear();
-        int index = (today.getMonthValue() - 1) / 4;
+        YearAndSeason thisTerm = YearAndSeason.of(today);
         List<TermOption> options = new ArrayList<>();
         for (int i = 0; i < 3; i++) {
-            options.add(new TermOption(year, seasons[index]));
-            index++;
-            if (index == seasons.length) {
-                index = 0;
-                year++;
-            }
+            YearAndSeason term = thisTerm.plus(i);
+            options.add(new TermOption(term.year(), term.season()));
         }
         return options;
     }
