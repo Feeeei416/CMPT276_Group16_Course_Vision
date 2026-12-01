@@ -136,35 +136,39 @@
 </div>
       <!-- The course list on the left and the week on the right. main.css stacks them on narrow screens -->
       <div class="schedule-layout" th:unless="${courses.isEmpty()}">
-        <ul class="plan-courses">
-          <li th:each="c, i : ${courses}" th:classappend="|colour-${i.index % 8}|">
-            <span
-              th:text="${c.offering.course.subject + ' ' + c.offering.course.number}"
-              >CMPT 225</span
-            >
-            <span th:text="${c.primarySection.sectionCode}">D100</span>
-            <span
-              th:if="${c.attachedSection != null}"
-              th:text="${c.attachedSection.sectionCode}"
-              >D101</span>
-            <span th:if="${c.primarySection.meetings.isEmpty()}" class="muted">Times not confirmed</span>
-            <!-- #74: prerequisites this course is missing, in red like My plan, then anything to confirm.
-                 main.css puts them on their own line under the course -->
-            <span class="schedule-prerequisites" th:if="${prerequisites[c.id] != null}">
-              <span class="plan-course-flag" th:each="sentence : ${prerequisites[c.id].missing()}"
-                    th:text="${sentence}">Needs CMPT 225 with C- or better.</span>
-              <span class="plan-course-note muted" th:each="note : ${prerequisites[c.id].toConfirm()}"
-                    th:text="${note}">CMPT 225 is still in progress.</span>
-            </span>
-            <form
-              method="post"
-              th:action="@{/student/schedule/next-semester/courses/{id}/remove(id=${c.id})}"
-            >
-              <input type="hidden" name="scheduleId" th:if="${viewedScheduleId != null}" th:value="${viewedScheduleId}">
-              <button type="submit" class="link">Remove</button>
-            </form>
-          </li>
-        </ul>
+        <!-- Its own heading, like Week, so the tops of the two columns line up -->
+        <section>
+          <h2 class="section-label">Courses</h2>
+          <ul class="plan-courses">
+            <li th:each="c, i : ${courses}" th:classappend="|colour-${i.index % 8}|">
+              <span
+                th:text="${c.offering.course.subject + ' ' + c.offering.course.number}"
+                >CMPT 225</span
+              >
+              <span th:text="${c.primarySection.sectionCode}">D100</span>
+              <span
+                th:if="${c.attachedSection != null}"
+                th:text="${c.attachedSection.sectionCode}"
+                >D101</span>
+              <span th:if="${c.primarySection.meetings.isEmpty()}" class="muted">Times not confirmed</span>
+              <!-- #74: prerequisites this course is missing, in red like My plan, then anything to confirm.
+                   main.css puts them on their own line under the course -->
+              <span class="schedule-prerequisites" th:if="${prerequisites[c.id] != null}">
+                <span class="plan-course-flag" th:each="sentence : ${prerequisites[c.id].missing()}"
+                      th:text="${sentence}">Needs CMPT 225 with C- or better.</span>
+                <span class="plan-course-note muted" th:each="note : ${prerequisites[c.id].toConfirm()}"
+                      th:text="${note}">CMPT 225 is still in progress.</span>
+              </span>
+              <form
+                method="post"
+                th:action="@{/student/schedule/next-semester/courses/{id}/remove(id=${c.id})}"
+              >
+                <input type="hidden" name="scheduleId" th:if="${viewedScheduleId != null}" th:value="${viewedScheduleId}">
+                <button type="submit" class="link">Remove</button>
+              </form>
+            </li>
+          </ul>
+        </section>
 
         <section
           th:with="dayCount=${meetingsByDay.keySet().toArray()[meetingsByDay.size() - 1].value}"
