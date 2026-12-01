@@ -170,9 +170,34 @@ body {
 }
 
 /* Login Section */
+/* Wide enough to use a laptop screen; narrower screens just get the full width */
 .page {
-    max-width: 1000px;
+    max-width: 1280px;
     margin: 0 auto;
+}
+
+/* Student home: the cards fill the row (three across on a laptop, one on a phone), and each card's
+   buttons sit at the bottom so they line up across a row */
+.home-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+    gap: var(--space-lg);
+}
+
+.home-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space-lg);
+}
+
+.home-card p {
+    margin-top: 0;
+}
+
+.home-card .actions {
+    margin-top: auto;
 }
 
 .login-card {
@@ -291,6 +316,35 @@ a.btn {
 
 .course-table .number {
     text-align: right;
+}
+
+/* My courses shows one table per term. A fixed layout gives every table the same column widths, so the
+   columns line up from term to term; the title takes what's left and wraps if it has to */
+.course-record {
+    table-layout: fixed;
+    min-width: 640px;
+}
+
+.course-record th:nth-child(1) { width: 13%; }
+.course-record th:nth-child(2) { width: 10%; }
+.course-record th:nth-child(3) { width: 10%; }
+.course-record th:nth-child(5) { width: 8%; }
+.course-record th:nth-child(6) { width: 13%; }
+.course-record th:nth-child(7) { width: 14%; }
+
+.course-record td:nth-child(4) {
+    white-space: normal;
+}
+
+/* Room between one term's table and the next term's heading */
+.course-term {
+    margin-top: var(--space-xl);
+}
+
+/* Forms read best at about this width, even on a wide screen */
+.page-content form .form-field,
+.page-content form .form-row {
+    max-width: 640px;
 }
 
 /* Course refresh log: errors and skipped lists are long, so the Result column wraps */
@@ -450,6 +504,16 @@ a.btn {
 
 .row-actions form {
     margin: 0;
+}
+
+/* In the course table it stays a table cell, so its bottom border lines up with the rest of the row */
+td.row-actions {
+    display: table-cell;
+}
+
+td.row-actions form {
+    display: inline;
+    margin-left: var(--space-md);
 }
 
 /* A button that looks like a link */

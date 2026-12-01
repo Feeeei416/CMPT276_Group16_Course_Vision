@@ -29,7 +29,8 @@ public class StudentHomeController {
             return "redirect:/login";
         }
         model.addAttribute("displayName", student.get().getUser().getDisplayName());
-        model.addAttribute("courses", transcriptCourseRepository.findByStudentOrderByIdAsc(student.get()));
+        // The courses themselves are on My courses; home only needs to know if there are any yet
+        model.addAttribute("hasCourses", transcriptCourseRepository.existsByStudent(student.get()));
         return "student/home";
     }
 }
